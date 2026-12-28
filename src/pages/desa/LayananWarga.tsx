@@ -67,8 +67,8 @@ const SOS_CATEGORIES: SosCategory[] = [
 
 const EMERGENCY_PHONES = [
   { label: 'Ketua RW 10 (Bp. Fatkurohman Tri Hadi, S.M)', num: '+6281329000100' },
-  { label: 'Ketua RT 01 (Bp. Parjan)', num: '+6285712345678' },
-  { label: 'Ketua RT 02 (Bp. Tukimo)', num: '+6281298765432' },
+  { label: 'Ketua RT 01 (Bp. Andy Baroto)', num: '+6285712345678' },
+  { label: 'Ketua RT 02 (Bp. Sukiyat)', num: '+6281298765432' },
   { label: 'Polsek Selogiri', num: '(0273) 321301' },
   { label: 'Puskesmas Selogiri', num: '(0273) 321151' },
   { label: 'Damkar Wonogiri', num: '(0273) 321113' },

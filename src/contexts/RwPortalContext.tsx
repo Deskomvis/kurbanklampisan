@@ -41,6 +41,12 @@ import { useToast } from '@/hooks/use-toast';
 const DATA_STORAGE_KEY = 'klampisan_rw_portal_data_v1';
 const SESSION_STORAGE_KEY = 'klampisan_rw_portal_session_v1';
 
+// Ketua RT lama yang mungkin masih tersimpan di cache browser
+const RENAMED_RT_LEADERS: Record<string, string> = {
+  'rt-01|Bp. Parjan': 'Bp. Andy Baroto',
+  'rt-02|Bp. Tukimo': 'Bp. Sukiyat',
+};
+
 function normalizeData(parsed: Partial<RwPortalData>): RwPortalData {
   const isLegacyPeriod = !parsed.rwPeriod || parsed.rwPeriod === '2024–2029';
   const rawOfficers = Array.isArray(parsed.officers) ? parsed.officers : RW_SEED_DATA.officers;
@@ -55,8 +61,15 @@ function normalizeData(parsed: Partial<RwPortalData>): RwPortalData {
     rwName: parsed.rwName || RW_SEED_DATA.rwName,
     rwPeriod: isLegacyPeriod ? RW_SEED_DATA.rwPeriod : parsed.rwPeriod!,
     rwDescription: parsed.rwDescription || RW_SEED_DATA.rwDescription,
-    rtUnits: Array.isArray(parsed.rtUnits) ? parsed.rtUnits : RW_SEED_DATA.rtUnits,
-    officers: migratedOfficers,
+    rtUnits: (Array.isArray(parsed.rtUnits) ? parsed.rtUnits : RW_SEED_DATA.rtUnits).map((u) => ({
+      ...u,
+      leaderName: RENAMED_RT_LEADERS[`${u.id}|${u.leaderName}`] ?? u.leaderName,
+    })),
+    officers: migratedOfficers.map((o) =>
+      o.roleTitle.startsWith('Ketua RT')
+        ? { ...o, name: RENAMED_RT_LEADERS[`${o.scope}|${o.name}`] ?? o.name }
+        : o,
+    ),
     finances: Array.isArray(parsed.finances) ? parsed.finances : RW_SEED_DATA.finances,
     activities: Array.isArray(parsed.activities) ? parsed.activities : RW_SEED_DATA.activities,
     announcements: Array.isArray(parsed.announcements)

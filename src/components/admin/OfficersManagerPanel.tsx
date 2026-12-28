@@ -357,7 +357,7 @@ export const OfficersManagerPanel: React.FC<OfficersManagerPanelProps> = ({
                 <Label htmlFor="off-name">Nama Lengkap</Label>
                 <Input
                   id="off-name"
-                  placeholder="Contoh: Bp. Parjan"
+                  placeholder="Contoh: Bp. Andy Baroto"
                   value={form.name}
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                   className="mt-1 rounded-xl"
