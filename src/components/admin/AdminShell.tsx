@@ -21,8 +21,6 @@ export interface AdminNavItem {
 
 interface AdminShellProps {
   roleLabel: string;
-  subtitle: string;
-  displayName: string;
   accentVariant: 'rw' | 'rt';
   navItems: AdminNavItem[];
   activeTab: string;
@@ -34,8 +32,6 @@ interface AdminShellProps {
 
 export const AdminShell: React.FC<AdminShellProps> = ({
   roleLabel,
-  subtitle,
-  displayName,
   accentVariant,
   navItems,
   activeTab,
@@ -87,8 +83,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             {roleLabel}
           </span>
-          <p className="text-sm font-semibold text-white mt-1 truncate">{displayName}</p>
-          <p className="text-xs text-white/60 truncate">{subtitle}</p>
         </div>
       </div>
 

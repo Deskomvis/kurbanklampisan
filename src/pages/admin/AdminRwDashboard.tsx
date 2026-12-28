@@ -217,8 +217,6 @@ const AdminRwDashboard = () => {
   return (
     <AdminShell
       roleLabel="Admin Pengurus RW 10"
-      subtitle={`Periode ${data.rwPeriod} · ${data.rtUnits.length} RT`}
-      displayName={session?.displayName || 'Pengurus RW 10'}
       accentVariant="rw"
       navItems={navItems}
       activeTab={activeTab}

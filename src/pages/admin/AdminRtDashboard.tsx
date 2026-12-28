@@ -192,8 +192,6 @@ const AdminRtDashboard = () => {
   return (
     <AdminShell
       roleLabel={`Admin ${rtUnit.code}`}
-      subtitle={`Ketua: ${rtUnit.leaderName || '-'} · ${rtUnit.householdsCount} KK`}
-      displayName={session?.displayName || `Pengurus ${rtUnit.code}`}
       accentVariant="rt"
       navItems={navItems}
       activeTab={activeTab}
