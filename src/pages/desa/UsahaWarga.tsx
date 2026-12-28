@@ -32,7 +32,7 @@ const initialBusinesses: Business[] = [
     name: 'Mie Won Yamin Klampisan',
     category: 'Kuliner',
     rt: 'RT 01',
-    whatsapp: '6285741813147',
+    whatsapp: '',
     hours: '11:00 - 21:00 WIB',
     rating: 4.8,
     image: 'https://picsum.photos/seed/noodle/600/380',
@@ -45,7 +45,7 @@ const initialBusinesses: Business[] = [
     name: 'Kebab Araya',
     category: 'Kuliner',
     rt: 'RT 01',
-    whatsapp: '6281234567890',
+    whatsapp: '',
     hours: '16:00 - 22:00 WIB',
     rating: 4.7,
     image: 'https://picsum.photos/seed/kebab/600/380',
@@ -58,7 +58,7 @@ const initialBusinesses: Business[] = [
     name: 'Bakmi Kita Klampisan',
     category: 'Kuliner',
     rt: 'RT 02',
-    whatsapp: '6289876543210',
+    whatsapp: '',
     hours: '17:00 - 23:00 WIB',
     rating: 4.6,
     image: 'https://picsum.photos/seed/pasta/600/380',
@@ -71,7 +71,7 @@ const initialBusinesses: Business[] = [
     name: 'Toko Kelontong & Sembako Bu Parman',
     category: 'Toko Kelontong',
     rt: 'RT 02',
-    whatsapp: '628111222333',
+    whatsapp: '',
     hours: '06:00 - 21:00 WIB',
     rating: 4.9,
     image: 'https://picsum.photos/seed/grocery/600/380',
@@ -83,7 +83,7 @@ const initialBusinesses: Business[] = [
     name: 'Bengkel Motor Klampisan Jaya',
     category: 'Bengkel',
     rt: 'RT 01',
-    whatsapp: '628444555666',
+    whatsapp: '',
     hours: '08:00 - 17:00 WIB',
     rating: 4.5,
     image: 'https://picsum.photos/seed/motorcycle/600/380',
@@ -96,7 +96,7 @@ const initialBusinesses: Business[] = [
     name: 'Konter Pulsa & Kuota Klampisan Cell',
     category: 'Jasa & Servis',
     rt: 'RT 02',
-    whatsapp: '628777888999',
+    whatsapp: '',
     hours: '08:00 - 22:00 WIB',
     rating: 4.7,
     image: 'https://picsum.photos/seed/phone/600/380',
@@ -277,6 +277,7 @@ const UsahaWarga = () => {
                       <span>{b.hours}</span>
                     </div>
 
+                    {b.whatsapp && (
                     <a
                       href={`https://wa.me/${b.whatsapp}?text=Halo%20${encodeURIComponent(b.name)}%2C%20saya%20tertarik%20dengan%20produk%2Fjasa%20Anda...`}
                       target="_blank"
@@ -286,6 +287,7 @@ const UsahaWarga = () => {
                     >
                       <MessageCircle className="w-4 h-4 fill-current" aria-hidden="true" /> Hubungi via WhatsApp
                     </a>
+                    )}
                   </div>
                 </div>
               </article>

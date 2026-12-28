@@ -238,7 +238,7 @@ const Home = () => {
     {
       path: '/pengumuman',
       title: 'Pengumuman',
-      desc: 'Surat edaran resmi, kontak darurat, & berkas administrasi.',
+      desc: 'Surat edaran resmi & berkas administrasi.',
       icon: Megaphone,
       color: 'bg-rose-50 text-rose-700 border-rose-100 hover:bg-rose-100/70',
     },
@@ -304,7 +304,7 @@ const Home = () => {
     {
       to: '/layanan?tab=sos',
       title: 'Tombol Darurat (SOS)',
-      desc: 'Kirim laporan cepat atau hubungi kontak darurat pengurus.',
+      desc: 'Kirim laporan darurat cepat ke pengurus RT & RW.',
       icon: ShieldAlert,
       accent: 'bg-rose-50 text-rose-700 border-rose-200/80',
     },

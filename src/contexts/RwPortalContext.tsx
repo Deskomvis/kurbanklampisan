@@ -47,6 +47,24 @@ const RENAMED_RT_LEADERS: Record<string, string> = {
   'rt-02|Bp. Tukimo': 'Bp. Sukiyat',
 };
 
+// Nomor contoh lama yang belum valid, dibuang dari cache browser
+const INVALID_PHONES = new Set([
+  '+6281298765432',
+  '+6281299993302',
+  '+6281299993303',
+  '+6281329000100',
+  '+6285711112202',
+  '+6285711112203',
+  '+6285712345678',
+  '+6285741813147',
+  '081277008899',
+  '081298765432',
+  '081390908080',
+  '085711002211',
+  '085712345678',
+]);
+const cleanPhone = (phone = '') => (INVALID_PHONES.has(phone) ? '' : phone);
+
 function normalizeData(parsed: Partial<RwPortalData>): RwPortalData {
   const isLegacyPeriod = !parsed.rwPeriod || parsed.rwPeriod === '2024–2029';
   const rawOfficers = Array.isArray(parsed.officers) ? parsed.officers : RW_SEED_DATA.officers;
@@ -64,12 +82,15 @@ function normalizeData(parsed: Partial<RwPortalData>): RwPortalData {
     rtUnits: (Array.isArray(parsed.rtUnits) ? parsed.rtUnits : RW_SEED_DATA.rtUnits).map((u) => ({
       ...u,
       leaderName: RENAMED_RT_LEADERS[`${u.id}|${u.leaderName}`] ?? u.leaderName,
+      contactPhone: cleanPhone(u.contactPhone),
     })),
-    officers: migratedOfficers.map((o) =>
-      o.roleTitle.startsWith('Ketua RT')
-        ? { ...o, name: RENAMED_RT_LEADERS[`${o.scope}|${o.name}`] ?? o.name }
-        : o,
-    ),
+    officers: migratedOfficers.map((o) => ({
+      ...o,
+      name: o.roleTitle.startsWith('Ketua RT')
+        ? (RENAMED_RT_LEADERS[`${o.scope}|${o.name}`] ?? o.name)
+        : o.name,
+      phone: cleanPhone(o.phone),
+    })),
     finances: Array.isArray(parsed.finances) ? parsed.finances : RW_SEED_DATA.finances,
     activities: Array.isArray(parsed.activities) ? parsed.activities : RW_SEED_DATA.activities,
     announcements: Array.isArray(parsed.announcements)

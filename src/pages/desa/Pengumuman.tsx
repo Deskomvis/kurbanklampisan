@@ -3,9 +3,7 @@ import {
   Megaphone,
   FileText,
   Download,
-  Phone,
   Calendar,
-  ExternalLink,
   Info,
   ShieldAlert,
   Pin,
@@ -52,16 +50,6 @@ const templateFiles: TemplateFile[] = [
     format: 'PDF',
     size: '120 KB',
   },
-];
-
-const emergencyContacts = [
-  { name: 'Ketua RW 10 (Bp. Fatkurohman Tri Hadi, S.M)', number: '+6281329000100', role: 'Pengurus Dusun' },
-  { name: 'Ketua RT 01 (Bp. Andy Baroto)', number: '+6285712345678', role: 'Pengurus Dusun' },
-  { name: 'Ketua RT 02 (Bp. Sukiyat)', number: '+6281298765432', role: 'Pengurus Dusun' },
-  { name: 'Polsek Selogiri', number: '(0273) 321301', role: 'Keamanan' },
-  { name: 'Puskesmas Selogiri', number: '(0273) 321151', role: 'Kesehatan / Medis' },
-  { name: 'Bidan Desa Kaliancar (Ibu Sri)', number: '+6281390908080', role: 'Layanan Ibu & Balita' },
-  { name: 'Pemadam Kebakaran Wonogiri', number: '(0273) 321113', role: 'Darurat' },
 ];
 
 const Pengumuman = () => {
@@ -155,7 +143,7 @@ const Pengumuman = () => {
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           
           {/* Left Column: Circular Letters Board */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-12 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-2">
               <div>
                 <h2 className="text-2xl font-extrabold text-stone-900">
@@ -274,38 +262,6 @@ const Pengumuman = () => {
               </div>
             </div>
 
-          </div>
-
-          {/* Right Column: Emergency Contacts Sidebar */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
-              <h3 className="font-extrabold text-stone-900 text-base mb-4 flex items-center gap-1.5">
-                <Phone className="w-4.5 h-4.5 text-rose-600" /> Kontak Darurat Warga
-              </h3>
-              
-              <div className="space-y-4">
-                {emergencyContacts.map((contact) => (
-                  <div key={contact.name} className="flex flex-col gap-1 border-b border-stone-50 pb-3 last:border-0 last:pb-0">
-                    <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wide">
-                      {contact.role}
-                    </span>
-                    <h4 className="font-bold text-stone-900 text-base">{contact.name}</h4>
-                    <a
-                      href={contact.number.startsWith('+62') ? `https://wa.me/${contact.number.replace('+', '')}` : `tel:${contact.number}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-emerald-800 hover:text-emerald-950 font-semibold flex items-center gap-1 mt-0.5 hover:underline w-fit py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
-                    >
-                      {contact.number} <ExternalLink className="w-3 h-3 text-stone-400" aria-hidden="true" />
-                    </a>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5 p-3.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-600 text-sm leading-relaxed">
-                <strong>Catatan:</strong> Gunakan nomor darurat di atas untuk keperluan mendesak (kesehatan, kebakaran, keamanan, bencana alam, dll).
-              </div>
-            </div>
           </div>
 
         </div>

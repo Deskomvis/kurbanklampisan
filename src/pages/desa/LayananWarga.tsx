@@ -7,7 +7,6 @@ import {
   UserPlus,
   Download,
   CheckCircle2,
-  Phone,
   Search,
   Send,
   AlertTriangle,
@@ -63,15 +62,6 @@ const SOS_CATEGORIES: SosCategory[] = [
   'Kebakaran',
   'Bencana Alam',
   'Lainnya',
-];
-
-const EMERGENCY_PHONES = [
-  { label: 'Ketua RW 10 (Bp. Fatkurohman Tri Hadi, S.M)', num: '+6281329000100' },
-  { label: 'Ketua RT 01 (Bp. Andy Baroto)', num: '+6285712345678' },
-  { label: 'Ketua RT 02 (Bp. Sukiyat)', num: '+6281298765432' },
-  { label: 'Polsek Selogiri', num: '(0273) 321301' },
-  { label: 'Puskesmas Selogiri', num: '(0273) 321151' },
-  { label: 'Damkar Wonogiri', num: '(0273) 321113' },
 ];
 
 type TabKey = 'surat' | 'iuran' | 'sos' | 'daftar' | 'arsip' | 'ronda' | 'inventaris' | 'forum';
@@ -522,7 +512,7 @@ const LayananWarga = () => {
         {/* TAB: SOS */}
         {tab === 'sos' && (
           <div className="grid lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-6 bg-red-50 border-2 border-red-200 rounded-3xl p-8 text-center space-y-5">
+            <div className="lg:col-span-8 lg:col-start-3 bg-red-50 border-2 border-red-200 rounded-3xl p-8 text-center space-y-5">
               <div className="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center mx-auto shadow-lg">
                 <ShieldAlert className="w-9 h-9" />
               </div>
@@ -550,25 +540,6 @@ const LayananWarga = () => {
               </p>
             </div>
 
-            <div className="lg:col-span-6 bg-white rounded-3xl border border-stone-200 p-6 md:p-8 shadow-xs space-y-4">
-              <h3 className="text-xl font-extrabold text-stone-900">Kontak Darurat Telepon Langsung</h3>
-              <div className="divide-y divide-stone-100">
-                {EMERGENCY_PHONES.map((ep) => (
-                  <div key={ep.label} className="py-3 flex items-center justify-between gap-3">
-                    <span className="font-semibold text-stone-800 text-sm">{ep.label}</span>
-                    <a
-                      href={ep.num.startsWith('+62') ? `https://wa.me/${ep.num.replace('+', '')}` : `tel:${ep.num}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:underline shrink-0"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      {ep.num}
-                    </a>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         )}
 
