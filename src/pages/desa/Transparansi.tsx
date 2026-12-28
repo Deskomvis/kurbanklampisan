@@ -290,48 +290,188 @@ const Transparansi = () => {
             </div>
           ) : (
             <div className="space-y-8">
-              {publishedOfficersGrouped.map(([scope, members]) => (
-                <div key={scope} className="space-y-3">
-                  <h3 className="text-lg font-extrabold text-stone-900 flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
-                      <Building2 className="w-3.5 h-3.5" />
-                      {getScopeLabel(scope, data.rtUnits)}
-                    </span>
-                    <span>
-                      {scope === 'rw'
-                        ? data.rwName
-                        : data.rtUnits.find((r) => r.id === scope)?.name || scope}
-                    </span>
-                  </h3>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {members.map((m) => (
-                      <div
-                        key={m.id}
-                        className="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-2"
-                      >
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                          {m.roleTitle}
-                        </span>
-                        <h4 className="font-extrabold text-stone-900 text-lg leading-snug">
-                          {m.name}
-                        </h4>
-                        <p className="text-xs text-stone-500">Periode {m.period}</p>
-                        {m.phone && (
-                          <a
-                            href={`https://wa.me/${m.phone.replace(/[^0-9]/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:underline pt-1"
-                          >
-                            <Phone className="w-3.5 h-3.5" />
-                            {m.phone}
-                          </a>
-                        )}
+              {publishedOfficersGrouped.map(([scope, members]) => {
+                if (scope === 'rw') {
+                  const ketua = members.find((m) => m.roleTitle.toLowerCase().includes('ketua'));
+                  const sekretaris = members.find((m) => m.roleTitle.toLowerCase().includes('sekretaris'));
+                  const bendahara = members.find((m) => m.roleTitle.toLowerCase().includes('bendahara'));
+                  const coreIds = new Set(
+                    [ketua?.id, sekretaris?.id, bendahara?.id].filter(Boolean) as string[],
+                  );
+                  const bidangMap = new Map<string, typeof members>();
+                  for (const m of members) {
+                    if (coreIds.has(m.id)) continue;
+                    const arr = bidangMap.get(m.roleTitle) || [];
+                    arr.push(m);
+                    bidangMap.set(m.roleTitle, arr);
+                  }
+                  const bidangGroups = Array.from(bidangMap.entries());
+                  const hasHierarchy = Boolean(ketua || sekretaris || bendahara);
+
+                  if (hasHierarchy && bidangGroups.length > 0) {
+                    return (
+                      <div key={scope} className="space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-lg font-extrabold text-stone-900 flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                              <Building2 className="w-3.5 h-3.5" />
+                              RW 10
+                            </span>
+                            <span>{data.rwName}</span>
+                          </h3>
+                          <Badge variant="outline" className="text-xs font-semibold text-amber-800 bg-amber-50 border-amber-200">
+                            Draft Periode {data.rwPeriod}
+                          </Badge>
+                        </div>
+
+                        <div className="bg-stone-50/70 border border-stone-200 rounded-3xl p-5 md:p-8 space-y-6">
+                          {/* Tier 1: Ketua RW */}
+                          {ketua && (
+                            <div className="flex justify-center">
+                              <div className="bg-white border-2 border-emerald-900 rounded-2xl shadow-sm overflow-hidden w-full max-w-md text-center">
+                                <div className="bg-emerald-950 text-white text-xs font-bold uppercase tracking-wider px-4 py-2">
+                                  {ketua.roleTitle}
+                                </div>
+                                <div className="p-4">
+                                  <p className="text-lg md:text-xl font-extrabold text-stone-900">
+                                    {ketua.name}
+                                  </p>
+                                  {ketua.phone && (
+                                    <a
+                                      href={`https://wa.me/${ketua.phone.replace(/[^0-9]/g, '')}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:underline mt-1"
+                                    >
+                                      <Phone className="w-3 h-3" /> {ketua.phone}
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Tier 2: Sekretaris & Bendahara */}
+                          {(sekretaris || bendahara) && (
+                            <div className="grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+                              {[sekretaris, bendahara].filter(Boolean).map((m) => (
+                                <div
+                                  key={m!.id}
+                                  className="bg-white border border-amber-300 rounded-2xl shadow-xs overflow-hidden text-center"
+                                >
+                                  <div className="bg-amber-600 text-white text-xs font-bold uppercase tracking-wider px-4 py-1.5">
+                                    {m!.roleTitle}
+                                  </div>
+                                  <div className="p-4">
+                                    <p className="text-base md:text-lg font-extrabold text-stone-900">
+                                      {m!.name}
+                                    </p>
+                                    {m!.phone && (
+                                      <a
+                                        href={`https://wa.me/${m!.phone.replace(/[^0-9]/g, '')}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:underline mt-1"
+                                      >
+                                        <Phone className="w-3 h-3" /> {m!.phone}
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Tier 3: Bidang I - IV */}
+                          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+                            {bidangGroups.map(([bidangTitle, bidangMembers], idx) => (
+                              <div
+                                key={bidangTitle}
+                                className="bg-white border border-stone-200 rounded-2xl shadow-xs overflow-hidden flex flex-col"
+                              >
+                                <div
+                                  className={`text-white text-[11px] font-bold uppercase tracking-wide px-4 py-2.5 text-center leading-snug ${
+                                    idx % 2 === 0 ? 'bg-stone-900' : 'bg-amber-600'
+                                  }`}
+                                >
+                                  {bidangTitle}
+                                </div>
+                                <ol className="p-4 space-y-2.5 flex-1">
+                                  {bidangMembers.map((bm, bmIdx) => (
+                                    <li key={bm.id} className="text-sm flex items-start gap-2">
+                                      <span className="text-xs font-bold text-stone-400 mt-0.5 shrink-0">
+                                        {bmIdx + 1}.
+                                      </span>
+                                      <div className="min-w-0">
+                                        <p className="font-semibold text-stone-900 leading-snug">
+                                          {bm.name}
+                                        </p>
+                                        {bm.phone && (
+                                          <a
+                                            href={`https://wa.me/${bm.phone.replace(/[^0-9]/g, '')}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 hover:underline mt-0.5"
+                                          >
+                                            <Phone className="w-3 h-3" /> {bm.phone}
+                                          </a>
+                                        )}
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ol>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       </div>
-                    ))}
+                    );
+                  }
+                }
+
+                return (
+                  <div key={scope} className="space-y-3">
+                    <h3 className="text-lg font-extrabold text-stone-900 flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                        <Building2 className="w-3.5 h-3.5" />
+                        {getScopeLabel(scope, data.rtUnits)}
+                      </span>
+                      <span>
+                        {scope === 'rw'
+                          ? data.rwName
+                          : data.rtUnits.find((r) => r.id === scope)?.name || scope}
+                      </span>
+                    </h3>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {members.map((m) => (
+                        <div
+                          key={m.id}
+                          className="bg-white rounded-2xl border border-stone-200 p-5 shadow-xs space-y-2"
+                        >
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
+                            {m.roleTitle}
+                          </span>
+                          <h4 className="font-extrabold text-stone-900 text-lg leading-snug">
+                            {m.name}
+                          </h4>
+                          <p className="text-xs text-stone-500">Periode {m.period}</p>
+                          {m.phone && (
+                            <a
+                              href={`https://wa.me/${m.phone.replace(/[^0-9]/g, '')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:underline pt-1"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                              {m.phone}
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

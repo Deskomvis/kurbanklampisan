@@ -176,6 +176,117 @@ export interface InviteLink {
   createdAt: string;
 }
 
+/* ─── Tahap 2 Operasional Warga Modules ─────────────────── */
+
+export type DocumentCategory =
+  | 'Surat Masuk'
+  | 'Surat Keluar'
+  | 'Notulen Rapat'
+  | 'SK / Peraturan'
+  | 'Laporan';
+
+export interface DocumentArchive {
+  id: string;
+  scope: ScopeId;
+  category: DocumentCategory;
+  docNumber: string;
+  title: string;
+  docDate: string; // YYYY-MM-DD
+  senderOrTarget: string;
+  summary: string;
+  fileUrl?: string;
+  status: PublishStatus;
+  updatedAt: string;
+}
+
+export type PatrolDay =
+  | 'Senin'
+  | 'Selasa'
+  | 'Rabu'
+  | 'Kamis'
+  | 'Jumat'
+  | 'Sabtu'
+  | 'Minggu';
+
+export interface PatrolMember {
+  name: string;
+  attended: boolean;
+  note?: string;
+}
+
+export interface PatrolSchedule {
+  id: string;
+  rtId: string;
+  dayOfWeek: PatrolDay;
+  postName: string;
+  scheduleDate: string; // YYYY-MM-DD (tanggal piket terakhir / aktif)
+  members: PatrolMember[];
+  notes?: string;
+  updatedAt: string;
+}
+
+export type AssetCategory =
+  | 'Tenda & Terpal'
+  | 'Kursi & Meja'
+  | 'Sound System'
+  | 'Peralatan Masak'
+  | 'Lainnya';
+
+export type AssetCondition = 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+
+export interface InventoryItem {
+  id: string;
+  scope: ScopeId;
+  name: string;
+  category: AssetCategory;
+  totalQty: number;
+  availableQty: number;
+  condition: AssetCondition;
+  location: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export type LoanStatus = 'menunggu' | 'dipinjam' | 'dikembalikan' | 'ditolak';
+
+export interface AssetLoan {
+  id: string;
+  assetId: string;
+  assetName: string;
+  rtId: string;
+  borrowerName: string;
+  borrowerPhone: string;
+  quantity: number;
+  borrowDate: string; // YYYY-MM-DD
+  returnDate: string; // YYYY-MM-DD
+  purpose: string;
+  status: LoanStatus;
+  updatedAt: string;
+}
+
+export type ReportType = 'Pengaduan' | 'Usulan' | 'Diskusi';
+export type ReportCategory = 'Infrastruktur' | 'Kebersihan' | 'Keamanan' | 'Sosial' | 'Umum';
+export type ReportStatus = 'baru' | 'diproses' | 'selesai';
+
+export interface CitizenReport {
+  id: string;
+  rtId: string;
+  type: ReportType;
+  category: ReportCategory;
+  title: string;
+  description: string;
+  reporterName: string;
+  reporterPhone?: string;
+  location?: string;
+  status: ReportStatus;
+  response?: string;
+  respondedBy?: string;
+  respondedAt?: string;
+  votes: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface RwPortalData {
   rwName: string;
   rwPeriod: string;
@@ -190,6 +301,11 @@ export interface RwPortalData {
   letters: DigitalLetter[];
   sosAlerts: SosAlert[];
   inviteLinks: InviteLink[];
+  documents: DocumentArchive[];
+  patrolSchedules: PatrolSchedule[];
+  inventoryItems: InventoryItem[];
+  assetLoans: AssetLoan[];
+  citizenReports: CitizenReport[];
   lastUpdatedAt: string;
 }
 

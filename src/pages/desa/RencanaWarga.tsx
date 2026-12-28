@@ -86,7 +86,7 @@ const eventData: EventItem[] = [
     title: 'Rapat Persiapan Pembentukan Panitia HUT RI ke-81',
     date: 'Sabtu, 11 Juli 2026',
     time: '19:30 WIB',
-    location: 'Rumah Ketua RW 10 (Bp. Moch. Ruri)',
+    location: 'Rumah Ketua RW 10 (Bp. Fatkurohman Tri Hadi, S.M)',
     category: 'Rapat Warga',
     color: 'bg-blue-50 text-blue-700 border-blue-100',
   },

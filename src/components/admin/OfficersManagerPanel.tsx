@@ -55,7 +55,7 @@ export const OfficersManagerPanel: React.FC<OfficersManagerPanelProps> = ({
     roleTitle: '',
     name: '',
     phone: '',
-    period: data.rwPeriod || '2024–2029',
+    period: data.rwPeriod || '2027–2031',
     order: 1,
     notes: '',
     status: 'published' as PublishStatus,
@@ -93,7 +93,7 @@ export const OfficersManagerPanel: React.FC<OfficersManagerPanelProps> = ({
       roleTitle: '',
       name: '',
       phone: '',
-      period: data.rwPeriod || '2024–2029',
+      period: data.rwPeriod || '2027–2031',
       order: existingCount + 1,
       notes: '',
       status: 'published',
@@ -132,7 +132,7 @@ export const OfficersManagerPanel: React.FC<OfficersManagerPanelProps> = ({
       roleTitle: form.roleTitle.trim(),
       name: form.name.trim(),
       phone: form.phone.trim(),
-      period: form.period.trim() || '2024–2029',
+      period: form.period.trim() || '2027–2031',
       order: Number(form.order) || 1,
       notes: form.notes.trim() || undefined,
       status: form.status,
@@ -381,7 +381,7 @@ export const OfficersManagerPanel: React.FC<OfficersManagerPanelProps> = ({
                 <Label htmlFor="off-period">Masa Bakti</Label>
                 <Input
                   id="off-period"
-                  placeholder="2024–2029"
+                  placeholder="2027–2031"
                   value={form.period}
                   onChange={(e) => setForm((prev) => ({ ...prev, period: e.target.value }))}
                   className="mt-1 rounded-xl"

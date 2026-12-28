@@ -55,7 +55,7 @@ const templateFiles: TemplateFile[] = [
 ];
 
 const emergencyContacts = [
-  { name: 'Ketua RW 10 (Bp. Moch. Ruri)', number: '+6281329000100', role: 'Pengurus Dusun' },
+  { name: 'Ketua RW 10 (Bp. Fatkurohman Tri Hadi, S.M)', number: '+6281329000100', role: 'Pengurus Dusun' },
   { name: 'Ketua RT 01 (Bp. Parjan)', number: '+6285712345678', role: 'Pengurus Dusun' },
   { name: 'Ketua RT 02 (Bp. Tukimo)', number: '+6281298765432', role: 'Pengurus Dusun' },
   { name: 'Polsek Selogiri', number: '(0273) 321301', role: 'Keamanan' },

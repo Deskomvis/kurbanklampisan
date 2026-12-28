@@ -11,7 +11,17 @@ import {
   Search,
   Send,
   AlertTriangle,
+  FolderOpen,
+  Shield,
+  Package,
+  MessageSquareText,
 } from 'lucide-react';
+import {
+  PublicDocumentsTab,
+  PublicPatrolTab,
+  PublicInventoryTab,
+  PublicForumTab,
+} from '@/components/desa/LayananPhase2Tabs';
 import { useRwPortal } from '@/contexts/RwPortalContext';
 import { DuesBill, LetterType, SosCategory } from '@/types/rwPortal';
 import { formatRupiah, formatTanggalPendek, getScopeLabel } from '@/lib/rwFormat';
@@ -56,7 +66,7 @@ const SOS_CATEGORIES: SosCategory[] = [
 ];
 
 const EMERGENCY_PHONES = [
-  { label: 'Ketua RW 10 (Bp. Moch. Ruri)', num: '+6281329000100' },
+  { label: 'Ketua RW 10 (Bp. Fatkurohman Tri Hadi, S.M)', num: '+6281329000100' },
   { label: 'Ketua RT 01 (Bp. Parjan)', num: '+6285712345678' },
   { label: 'Ketua RT 02 (Bp. Tukimo)', num: '+6281298765432' },
   { label: 'Polsek Selogiri', num: '(0273) 321301' },
@@ -64,7 +74,9 @@ const EMERGENCY_PHONES = [
   { label: 'Damkar Wonogiri', num: '(0273) 321113' },
 ];
 
-type TabKey = 'surat' | 'iuran' | 'sos' | 'daftar';
+type TabKey = 'surat' | 'iuran' | 'sos' | 'daftar' | 'arsip' | 'ronda' | 'inventaris' | 'forum';
+
+const VALID_TABS: TabKey[] = ['surat', 'iuran', 'sos', 'daftar', 'arsip', 'ronda', 'inventaris', 'forum'];
 
 const LayananWarga = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -81,7 +93,7 @@ const LayananWarga = () => {
   const { toast } = useToast();
 
   const [tab, setTab] = useState<TabKey>(
-    ['surat', 'iuran', 'sos', 'daftar'].includes(initialTab) ? initialTab : 'surat',
+    VALID_TABS.includes(initialTab) ? initialTab : 'surat',
   );
 
   const changeTab = (next: TabKey) => {
@@ -277,7 +289,11 @@ const LayananWarga = () => {
             { id: 'surat' as TabKey, label: 'Surat Digital', icon: FileText },
             { id: 'iuran' as TabKey, label: 'Cek & Bayar Iuran', icon: Receipt },
             { id: 'sos' as TabKey, label: 'Tombol Darurat (SOS)', icon: ShieldAlert },
-            { id: 'daftar' as TabKey, label: 'Daftar Warga (Undangan)', icon: UserPlus },
+            { id: 'daftar' as TabKey, label: 'Daftar Warga', icon: UserPlus },
+            { id: 'arsip' as TabKey, label: 'Arsip Dokumen', icon: FolderOpen },
+            { id: 'ronda' as TabKey, label: 'Jadwal Ronda', icon: Shield },
+            { id: 'inventaris' as TabKey, label: 'Pinjam Aset', icon: Package },
+            { id: 'forum' as TabKey, label: 'Forum & Pengaduan', icon: MessageSquareText },
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -627,6 +643,11 @@ const LayananWarga = () => {
             </form>
           </div>
         )}
+
+        {tab === 'arsip' && <PublicDocumentsTab />}
+        {tab === 'ronda' && <PublicPatrolTab />}
+        {tab === 'inventaris' && <PublicInventoryTab />}
+        {tab === 'forum' && <PublicForumTab />}
       </section>
 
       {/* Dialog: Konfirmasi Bayar */}

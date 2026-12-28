@@ -198,7 +198,7 @@ const AdminEntry = () => {
           </Label>
           <Input
             id="admin-display-name"
-            placeholder="Contoh: Bp. Moch. Ruri / Bendahara RT 01"
+            placeholder="Contoh: Bp. Fatkurohman Tri Hadi, S.M / Bendahara RT 01"
             value={adminName}
             onChange={(e) => setAdminName(e.target.value)}
             className="mt-1.5 bg-white text-stone-900 border-0 rounded-xl placeholder:text-stone-400"

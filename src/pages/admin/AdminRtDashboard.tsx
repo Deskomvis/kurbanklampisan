@@ -16,6 +16,10 @@ import {
   Receipt,
   ShieldAlert,
   RefreshCw,
+  FolderOpen,
+  Shield,
+  Package,
+  MessageSquareText,
 } from 'lucide-react';
 import { useRwPortal } from '@/contexts/RwPortalContext';
 import { computeFinanceSummary, formatRupiah, formatTanggalPendek } from '@/lib/rwFormat';
@@ -29,6 +33,10 @@ import { ResidentsManagerPanel } from '@/components/admin/ResidentsManagerPanel'
 import { DuesManagerPanel } from '@/components/admin/DuesManagerPanel';
 import { LettersManagerPanel } from '@/components/admin/LettersManagerPanel';
 import { SosManagerPanel } from '@/components/admin/SosManagerPanel';
+import { DocumentsManagerPanel } from '@/components/admin/DocumentsManagerPanel';
+import { PatrolManagerPanel } from '@/components/admin/PatrolManagerPanel';
+import { InventoryManagerPanel } from '@/components/admin/InventoryManagerPanel';
+import { ReportsManagerPanel } from '@/components/admin/ReportsManagerPanel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -147,6 +155,20 @@ const AdminRtDashboard = () => {
       label: `Pengumuman ${rtUnit.code}`,
       icon: Megaphone,
       badge: rtAnnouncements.filter((a) => a.status === 'draft').length,
+    },
+    { id: 'arsip', label: 'Arsip Dokumen', icon: FolderOpen },
+    { id: 'ronda', label: 'Jadwal Ronda', icon: Shield },
+    {
+      id: 'inventaris',
+      label: 'Inventaris Aset',
+      icon: Package,
+      badge: data.assetLoans.filter((l) => l.rtId === rtUnit.id && l.status === 'menunggu').length,
+    },
+    {
+      id: 'pengaduan',
+      label: 'Forum & Pengaduan',
+      icon: MessageSquareText,
+      badge: data.citizenReports.filter((r) => r.rtId === rtUnit.id && r.status === 'baru').length,
     },
     { id: 'profil', label: `Profil ${rtUnit.code}`, icon: Building2 },
   ];
@@ -378,6 +400,10 @@ const AdminRtDashboard = () => {
       {activeTab === 'pengurus' && <OfficersManagerPanel mode="rt" fixedScope={rtUnit.id} />}
       {activeTab === 'aktivitas' && <ActivitiesManagerPanel mode="rt" fixedScope={rtUnit.id} />}
       {activeTab === 'pengumuman' && <AnnouncementsManagerPanel mode="rt" fixedScope={rtUnit.id} />}
+      {activeTab === 'arsip' && <DocumentsManagerPanel mode="rt" fixedScope={rtUnit.id} />}
+      {activeTab === 'ronda' && <PatrolManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
+      {activeTab === 'inventaris' && <InventoryManagerPanel mode="rt" fixedScope={rtUnit.id} />}
+      {activeTab === 'pengaduan' && <ReportsManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
       {activeTab === 'profil' && <RtUnitsManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
     </AdminShell>
   );

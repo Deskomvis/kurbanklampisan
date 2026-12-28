@@ -21,6 +21,10 @@ import {
   Receipt,
   RefreshCw,
   CloudUpload,
+  FolderOpen,
+  Shield,
+  Package,
+  MessageSquareText,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -43,6 +47,10 @@ import { ResidentsManagerPanel } from '@/components/admin/ResidentsManagerPanel'
 import { DuesManagerPanel } from '@/components/admin/DuesManagerPanel';
 import { LettersManagerPanel } from '@/components/admin/LettersManagerPanel';
 import { SosManagerPanel } from '@/components/admin/SosManagerPanel';
+import { DocumentsManagerPanel } from '@/components/admin/DocumentsManagerPanel';
+import { PatrolManagerPanel } from '@/components/admin/PatrolManagerPanel';
+import { InventoryManagerPanel } from '@/components/admin/InventoryManagerPanel';
+import { ReportsManagerPanel } from '@/components/admin/ReportsManagerPanel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -114,6 +122,10 @@ const AdminRwDashboard = () => {
     { id: 'pengurus', label: 'Struktur Pengurus', icon: Users, badge: draftCounts.off },
     { id: 'aktivitas', label: 'Aktivitas Warga', icon: Newspaper, badge: draftCounts.act },
     { id: 'pengumuman', label: 'Pengumuman', icon: Megaphone, badge: draftCounts.ann },
+    { id: 'arsip', label: 'Arsip Dokumen', icon: FolderOpen },
+    { id: 'ronda', label: 'Jadwal Ronda', icon: Shield },
+    { id: 'inventaris', label: 'Inventaris Aset', icon: Package, badge: data.assetLoans.filter((l) => l.status === 'menunggu').length },
+    { id: 'pengaduan', label: 'Forum & Pengaduan', icon: MessageSquareText, badge: data.citizenReports.filter((r) => r.status === 'baru').length },
     { id: 'rt', label: 'Unit RT & Profil', icon: Building2 },
     { id: 'cadangan', label: 'Cadangan Data', icon: DatabaseBackup },
   ];
@@ -399,6 +411,10 @@ const AdminRwDashboard = () => {
       {activeTab === 'pengurus' && <OfficersManagerPanel mode="rw" />}
       {activeTab === 'aktivitas' && <ActivitiesManagerPanel mode="rw" />}
       {activeTab === 'pengumuman' && <AnnouncementsManagerPanel mode="rw" />}
+      {activeTab === 'arsip' && <DocumentsManagerPanel mode="rw" />}
+      {activeTab === 'ronda' && <PatrolManagerPanel mode="rw" />}
+      {activeTab === 'inventaris' && <InventoryManagerPanel mode="rw" />}
+      {activeTab === 'pengaduan' && <ReportsManagerPanel mode="rw" />}
       {activeTab === 'rt' && <RtUnitsManagerPanel mode="rw" />}
 
       {activeTab === 'cadangan' && (

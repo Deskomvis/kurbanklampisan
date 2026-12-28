@@ -1,14 +1,21 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import {
+  AssetLoan,
   CitizenActivity,
+  CitizenReport,
   DataSourceMode,
   DigitalLetter,
+  DocumentArchive,
   DuesBill,
   DuesStatus,
   FinanceEntry,
+  InventoryItem,
   InviteLink,
+  LoanStatus,
   OfficerMember,
+  PatrolSchedule,
   PublishStatus,
+  ReportStatus,
   ResidentRecord,
   ResidentVerificationStatus,
   RtUnit,
@@ -35,12 +42,21 @@ const DATA_STORAGE_KEY = 'klampisan_rw_portal_data_v1';
 const SESSION_STORAGE_KEY = 'klampisan_rw_portal_session_v1';
 
 function normalizeData(parsed: Partial<RwPortalData>): RwPortalData {
+  const isLegacyPeriod = !parsed.rwPeriod || parsed.rwPeriod === '2024–2029';
+  const rawOfficers = Array.isArray(parsed.officers) ? parsed.officers : RW_SEED_DATA.officers;
+  const migratedOfficers = isLegacyPeriod
+    ? [
+        ...RW_SEED_DATA.officers.filter((o) => o.scope === 'rw'),
+        ...rawOfficers.filter((o) => o.scope !== 'rw'),
+      ]
+    : rawOfficers;
+
   return {
     rwName: parsed.rwName || RW_SEED_DATA.rwName,
-    rwPeriod: parsed.rwPeriod || RW_SEED_DATA.rwPeriod,
+    rwPeriod: isLegacyPeriod ? RW_SEED_DATA.rwPeriod : parsed.rwPeriod!,
     rwDescription: parsed.rwDescription || RW_SEED_DATA.rwDescription,
     rtUnits: Array.isArray(parsed.rtUnits) ? parsed.rtUnits : RW_SEED_DATA.rtUnits,
-    officers: Array.isArray(parsed.officers) ? parsed.officers : RW_SEED_DATA.officers,
+    officers: migratedOfficers,
     finances: Array.isArray(parsed.finances) ? parsed.finances : RW_SEED_DATA.finances,
     activities: Array.isArray(parsed.activities) ? parsed.activities : RW_SEED_DATA.activities,
     announcements: Array.isArray(parsed.announcements)
@@ -51,6 +67,17 @@ function normalizeData(parsed: Partial<RwPortalData>): RwPortalData {
     letters: Array.isArray(parsed.letters) ? parsed.letters : RW_SEED_DATA.letters,
     sosAlerts: Array.isArray(parsed.sosAlerts) ? parsed.sosAlerts : RW_SEED_DATA.sosAlerts,
     inviteLinks: Array.isArray(parsed.inviteLinks) ? parsed.inviteLinks : RW_SEED_DATA.inviteLinks,
+    documents: Array.isArray(parsed.documents) ? parsed.documents : RW_SEED_DATA.documents,
+    patrolSchedules: Array.isArray(parsed.patrolSchedules)
+      ? parsed.patrolSchedules
+      : RW_SEED_DATA.patrolSchedules,
+    inventoryItems: Array.isArray(parsed.inventoryItems)
+      ? parsed.inventoryItems
+      : RW_SEED_DATA.inventoryItems,
+    assetLoans: Array.isArray(parsed.assetLoans) ? parsed.assetLoans : RW_SEED_DATA.assetLoans,
+    citizenReports: Array.isArray(parsed.citizenReports)
+      ? parsed.citizenReports
+      : RW_SEED_DATA.citizenReports,
     lastUpdatedAt: parsed.lastUpdatedAt || RW_SEED_DATA.lastUpdatedAt,
   };
 }
@@ -164,6 +191,30 @@ interface RwPortalContextType {
   updateSosStatus: (id: string, status: SosStatus, handledBy?: string) => void;
   deleteSos: (id: string) => void;
 
+  // Phase 2: Document Archive
+  addDocument: (input: Omit<DocumentArchive, 'id' | 'updatedAt'>) => void;
+  updateDocument: (id: string, patch: Partial<Omit<DocumentArchive, 'id'>>) => void;
+  deleteDocument: (id: string) => void;
+
+  // Phase 2: Patrol Schedules & Attendance
+  addPatrol: (input: Omit<PatrolSchedule, 'id' | 'updatedAt'>) => void;
+  updatePatrol: (id: string, patch: Partial<Omit<PatrolSchedule, 'id'>>) => void;
+  deletePatrol: (id: string) => void;
+
+  // Phase 2: Inventory & Asset Loans
+  addInventoryItem: (input: Omit<InventoryItem, 'id' | 'updatedAt'>) => void;
+  updateInventoryItem: (id: string, patch: Partial<Omit<InventoryItem, 'id'>>) => void;
+  deleteInventoryItem: (id: string) => void;
+  submitAssetLoan: (input: Omit<AssetLoan, 'id' | 'status' | 'updatedAt'>) => void;
+  updateAssetLoanStatus: (id: string, status: LoanStatus) => void;
+  deleteAssetLoan: (id: string) => void;
+
+  // Phase 2: Citizen Reports / Forum
+  submitCitizenReport: (input: Omit<CitizenReport, 'id' | 'status' | 'votes' | 'createdAt' | 'updatedAt'>) => void;
+  respondCitizenReport: (id: string, status: ReportStatus, response: string, respondedBy: string) => void;
+  voteCitizenReport: (id: string) => void;
+  deleteCitizenReport: (id: string) => void;
+
   // Backup / Reset
   exportJson: () => string;
   importJson: (jsonText: string) => { ok: boolean; message: string };
@@ -221,12 +272,17 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
           activities: remote.activities,
           announcements: remote.announcements,
           inviteLinks: remote.inviteLinks.length > 0 ? remote.inviteLinks : prev.inviteLinks,
+          ...(remote.documents ? { documents: remote.documents } : {}),
+          ...(remote.patrolSchedules ? { patrolSchedules: remote.patrolSchedules } : {}),
+          ...(remote.inventoryItems ? { inventoryItems: remote.inventoryItems } : {}),
+          ...(remote.citizenReports ? { citizenReports: remote.citizenReports } : {}),
           ...(includePrivate
             ? {
                 residents: remote.residents,
                 duesBills: remote.duesBills,
                 letters: remote.letters,
                 sosAlerts: remote.sosAlerts,
+                ...(remote.assetLoans ? { assetLoans: remote.assetLoans } : {}),
               }
             : {}),
           lastUpdatedAt: new Date().toISOString(),
@@ -988,6 +1044,247 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
     [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
 
+  // Phase 2: Document Archive
+  const addDocument = useCallback(
+    (input: Omit<DocumentArchive, 'id' | 'updatedAt'>) => {
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertDocument(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah arsip', error);
+          if (row) mutateData((prev) => ({ ...prev, documents: [row, ...prev.documents] }));
+        });
+        return;
+      }
+      const entry: DocumentArchive = { ...input, id: makeId('doc'), updatedAt: new Date().toISOString() };
+      mutateData((prev) => ({ ...prev, documents: [entry, ...prev.documents] }));
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+  const updateDocument = useCallback(
+    (id: string, patch: Partial<Omit<DocumentArchive, 'id'>>) => {
+      const now = new Date().toISOString();
+      mutateData((prev) => ({
+        ...prev,
+        documents: prev.documents.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: now } : d)),
+      }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateDocument(id, patch).then((err) => reportDbError('update arsip', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+  const deleteDocument = useCallback(
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, documents: prev.documents.filter((d) => d.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteDocument(id).then((err) => reportDbError('hapus arsip', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  // Phase 2: Patrol Schedules
+  const addPatrol = useCallback(
+    (input: Omit<PatrolSchedule, 'id' | 'updatedAt'>) => {
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertPatrol(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah jadwal ronda', error);
+          if (row) mutateData((prev) => ({ ...prev, patrolSchedules: [row, ...prev.patrolSchedules] }));
+        });
+        return;
+      }
+      const entry: PatrolSchedule = { ...input, id: makeId('pat'), updatedAt: new Date().toISOString() };
+      mutateData((prev) => ({ ...prev, patrolSchedules: [entry, ...prev.patrolSchedules] }));
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+  const updatePatrol = useCallback(
+    (id: string, patch: Partial<Omit<PatrolSchedule, 'id'>>) => {
+      const now = new Date().toISOString();
+      mutateData((prev) => ({
+        ...prev,
+        patrolSchedules: prev.patrolSchedules.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now } : p)),
+      }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updatePatrol(id, patch).then((err) => reportDbError('update jadwal ronda', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+  const deletePatrol = useCallback(
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, patrolSchedules: prev.patrolSchedules.filter((p) => p.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deletePatrol(id).then((err) => reportDbError('hapus jadwal ronda', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  // Phase 2: Inventory & Asset Loans
+  const addInventoryItem = useCallback(
+    (input: Omit<InventoryItem, 'id' | 'updatedAt'>) => {
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertInventory(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah inventaris', error);
+          if (row) mutateData((prev) => ({ ...prev, inventoryItems: [...prev.inventoryItems, row] }));
+        });
+        return;
+      }
+      const entry: InventoryItem = { ...input, id: makeId('ast'), updatedAt: new Date().toISOString() };
+      mutateData((prev) => ({ ...prev, inventoryItems: [...prev.inventoryItems, entry] }));
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+  const updateInventoryItem = useCallback(
+    (id: string, patch: Partial<Omit<InventoryItem, 'id'>>) => {
+      const now = new Date().toISOString();
+      mutateData((prev) => ({
+        ...prev,
+        inventoryItems: prev.inventoryItems.map((i) => (i.id === id ? { ...i, ...patch, updatedAt: now } : i)),
+      }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateInventory(id, patch).then((err) => reportDbError('update inventaris', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+  const deleteInventoryItem = useCallback(
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, inventoryItems: prev.inventoryItems.filter((i) => i.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteInventory(id).then((err) => reportDbError('hapus inventaris', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  const submitAssetLoan = useCallback(
+    (input: Omit<AssetLoan, 'id' | 'status' | 'updatedAt'>) => {
+      const payload = { ...input, status: 'menunggu' as LoanStatus };
+      const entry: AssetLoan = { ...payload, id: makeId('loan'), updatedAt: new Date().toISOString() };
+      mutateData((prev) => ({ ...prev, assetLoans: [entry, ...prev.assetLoans] }));
+      if (supabaseTablesReady) {
+        void rwDb.insertLoan(payload, isLiveSupabaseAdmin).then(({ row, error }) => {
+          if (error && isLiveSupabaseAdmin) reportDbError('pinjam aset', error);
+          if (row) {
+            mutateData((prev) => ({
+              ...prev,
+              assetLoans: prev.assetLoans.map((l) => (l.id === entry.id ? row : l)),
+            }));
+          }
+        });
+      }
+    },
+    [supabaseTablesReady, isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  const updateAssetLoanStatus = useCallback(
+    (id: string, status: LoanStatus) => {
+      const loan = data.assetLoans.find((l) => l.id === id);
+      if (!loan) return;
+      const now = new Date().toISOString();
+      const asset = data.inventoryItems.find((i) => i.id === loan.assetId);
+      let nextAvailable: number | undefined;
+      if (asset) {
+        if (loan.status !== 'dipinjam' && status === 'dipinjam') {
+          nextAvailable = Math.max(0, asset.availableQty - loan.quantity);
+        } else if (loan.status === 'dipinjam' && (status === 'dikembalikan' || status === 'ditolak')) {
+          nextAvailable = Math.min(asset.totalQty, asset.availableQty + loan.quantity);
+        }
+      }
+      mutateData((prev) => ({
+        ...prev,
+        assetLoans: prev.assetLoans.map((l) => (l.id === id ? { ...l, status, updatedAt: now } : l)),
+        inventoryItems:
+          nextAvailable !== undefined && asset
+            ? prev.inventoryItems.map((i) =>
+                i.id === asset.id ? { ...i, availableQty: nextAvailable!, updatedAt: now } : i,
+              )
+            : prev.inventoryItems,
+      }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateLoan(id, status).then((err) => reportDbError('update pinjaman', err));
+        if (nextAvailable !== undefined && asset) {
+          void rwDb.updateInventory(asset.id, { availableQty: nextAvailable });
+        }
+      }
+    },
+    [data.assetLoans, data.inventoryItems, isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  const deleteAssetLoan = useCallback(
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, assetLoans: prev.assetLoans.filter((l) => l.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteLoan(id).then((err) => reportDbError('hapus pinjaman', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  // Phase 2: Citizen Reports / Forum
+  const submitCitizenReport = useCallback(
+    (input: Omit<CitizenReport, 'id' | 'status' | 'votes' | 'createdAt' | 'updatedAt'>) => {
+      const now = new Date().toISOString();
+      const entry: CitizenReport = {
+        ...input,
+        id: makeId('rep'),
+        status: 'baru',
+        votes: 1,
+        createdAt: now,
+        updatedAt: now,
+      };
+      mutateData((prev) => ({ ...prev, citizenReports: [entry, ...prev.citizenReports] }));
+      if (supabaseTablesReady) {
+        void rwDb.insertReport(entry, isLiveSupabaseAdmin).then(({ row, error }) => {
+          if (error && isLiveSupabaseAdmin) reportDbError('kirim pengaduan', error);
+          if (row) {
+            mutateData((prev) => ({
+              ...prev,
+              citizenReports: prev.citizenReports.map((r) => (r.id === entry.id ? row : r)),
+            }));
+          }
+        });
+      }
+    },
+    [supabaseTablesReady, isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  const respondCitizenReport = useCallback(
+    (id: string, status: ReportStatus, response: string, respondedBy: string) => {
+      const now = new Date().toISOString();
+      const patch = { status, response, respondedBy, respondedAt: now };
+      mutateData((prev) => ({
+        ...prev,
+        citizenReports: prev.citizenReports.map((r) => (r.id === id ? { ...r, ...patch, updatedAt: now } : r)),
+      }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateReport(id, patch).then((err) => reportDbError('tanggapi pengaduan', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  const voteCitizenReport = useCallback(
+    (id: string) => {
+      mutateData((prev) => ({
+        ...prev,
+        citizenReports: prev.citizenReports.map((r) => (r.id === id ? { ...r, votes: r.votes + 1 } : r)),
+      }));
+    },
+    [mutateData],
+  );
+
+  const deleteCitizenReport = useCallback(
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, citizenReports: prev.citizenReports.filter((r) => r.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteReport(id).then((err) => reportDbError('hapus pengaduan', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
   // Export / Import / Reset
   const exportJson = useCallback(() => JSON.stringify(data, null, 2), [data]);
 
@@ -1064,6 +1361,22 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
       triggerSos,
       updateSosStatus,
       deleteSos,
+      addDocument,
+      updateDocument,
+      deleteDocument,
+      addPatrol,
+      updatePatrol,
+      deletePatrol,
+      addInventoryItem,
+      updateInventoryItem,
+      deleteInventoryItem,
+      submitAssetLoan,
+      updateAssetLoanStatus,
+      deleteAssetLoan,
+      submitCitizenReport,
+      respondCitizenReport,
+      voteCitizenReport,
+      deleteCitizenReport,
       exportJson,
       importJson,
       resetToSeed,
@@ -1123,6 +1436,22 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
       triggerSos,
       updateSosStatus,
       deleteSos,
+      addDocument,
+      updateDocument,
+      deleteDocument,
+      addPatrol,
+      updatePatrol,
+      deletePatrol,
+      addInventoryItem,
+      updateInventoryItem,
+      deleteInventoryItem,
+      submitAssetLoan,
+      updateAssetLoanStatus,
+      deleteAssetLoan,
+      submitCitizenReport,
+      respondCitizenReport,
+      voteCitizenReport,
+      deleteCitizenReport,
       exportJson,
       importJson,
       resetToSeed,

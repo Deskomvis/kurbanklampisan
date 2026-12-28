@@ -3,17 +3,31 @@ import {
   ActivityCategory,
   AdminRole,
   AnnouncementPriority,
+  AssetCategory,
+  AssetCondition,
+  AssetLoan,
   CitizenActivity,
+  CitizenReport,
   DigitalLetter,
+  DocumentArchive,
+  DocumentCategory,
   DuesBill,
   DuesStatus,
   FinanceEntry,
   FinanceType,
+  InventoryItem,
   InviteLink,
   LetterStatus,
   LetterType,
+  LoanStatus,
   OfficerMember,
+  PatrolDay,
+  PatrolMember,
+  PatrolSchedule,
   PublishStatus,
+  ReportCategory,
+  ReportStatus,
+  ReportType,
   ResidentRecord,
   ResidentVerificationStatus,
   RtUnit,
@@ -69,7 +83,7 @@ const mapOfficer = (r: AnyRow): OfficerMember => ({
   roleTitle: String(r.role_title),
   name: String(r.name),
   phone: String(r.phone || ''),
-  period: String(r.period || '2024–2029'),
+  period: String(r.period || '2027–2031'),
   order: Number(r.sort_order || 1),
   notes: r.notes ? String(r.notes) : undefined,
   status: (r.status === 'published' ? 'published' : 'draft') as PublishStatus,
@@ -196,6 +210,78 @@ const mapInvite = (r: AnyRow): InviteLink => ({
   createdAt: String(r.created_at || new Date().toISOString()),
 });
 
+const mapDocument = (r: AnyRow): DocumentArchive => ({
+  id: String(r.id),
+  scope: String(r.scope),
+  category: (r.category as DocumentCategory) || 'Surat Masuk',
+  docNumber: String(r.doc_number || ''),
+  title: String(r.title),
+  docDate: String(r.doc_date),
+  senderOrTarget: String(r.sender_or_target || ''),
+  summary: String(r.summary || ''),
+  fileUrl: r.file_url ? String(r.file_url) : undefined,
+  status: (r.status === 'draft' ? 'draft' : 'published') as PublishStatus,
+  updatedAt: String(r.updated_at || new Date().toISOString()),
+});
+
+const mapPatrol = (r: AnyRow): PatrolSchedule => ({
+  id: String(r.id),
+  rtId: String(r.rt_id),
+  dayOfWeek: (r.day_of_week as PatrolDay) || 'Senin',
+  postName: String(r.post_name || ''),
+  scheduleDate: String(r.schedule_date),
+  members: Array.isArray(r.members) ? (r.members as PatrolMember[]) : [],
+  notes: r.notes ? String(r.notes) : undefined,
+  updatedAt: String(r.updated_at || new Date().toISOString()),
+});
+
+const mapInventory = (r: AnyRow): InventoryItem => ({
+  id: String(r.id),
+  scope: String(r.scope),
+  name: String(r.name),
+  category: (r.category as AssetCategory) || 'Lainnya',
+  totalQty: Number(r.total_qty || 0),
+  availableQty: Number(r.available_qty || 0),
+  condition: (r.condition as AssetCondition) || 'Baik',
+  location: String(r.location || ''),
+  notes: r.notes ? String(r.notes) : undefined,
+  updatedAt: String(r.updated_at || new Date().toISOString()),
+});
+
+const mapLoan = (r: AnyRow): AssetLoan => ({
+  id: String(r.id),
+  assetId: String(r.asset_id || ''),
+  assetName: String(r.asset_name || ''),
+  rtId: String(r.rt_id),
+  borrowerName: String(r.borrower_name || ''),
+  borrowerPhone: String(r.borrower_phone || ''),
+  quantity: Number(r.quantity || 1),
+  borrowDate: String(r.borrow_date),
+  returnDate: String(r.return_date),
+  purpose: String(r.purpose || ''),
+  status: (r.status as LoanStatus) || 'menunggu',
+  updatedAt: String(r.updated_at || new Date().toISOString()),
+});
+
+const mapReport = (r: AnyRow): CitizenReport => ({
+  id: String(r.id),
+  rtId: String(r.rt_id),
+  type: (r.type as ReportType) || 'Pengaduan',
+  category: (r.category as ReportCategory) || 'Umum',
+  title: String(r.title),
+  description: String(r.description || ''),
+  reporterName: String(r.reporter_name || ''),
+  reporterPhone: r.reporter_phone ? String(r.reporter_phone) : undefined,
+  location: r.location ? String(r.location) : undefined,
+  status: (r.status as ReportStatus) || 'baru',
+  response: r.response ? String(r.response) : undefined,
+  respondedBy: r.responded_by ? String(r.responded_by) : undefined,
+  respondedAt: r.responded_at ? String(r.responded_at) : undefined,
+  votes: Number(r.votes || 0),
+  createdAt: String(r.created_at || new Date().toISOString()),
+  updatedAt: String(r.updated_at || new Date().toISOString()),
+});
+
 /* ─── Auth & Health ───────────────────────────────────────── */
 
 export interface SupabaseAuthResult {
@@ -297,6 +383,11 @@ export interface RemoteRwSnapshot {
   letters: DigitalLetter[];
   sosAlerts: SosAlert[];
   inviteLinks: InviteLink[];
+  documents?: DocumentArchive[];
+  patrolSchedules?: PatrolSchedule[];
+  inventoryItems?: InventoryItem[];
+  assetLoans?: AssetLoan[];
+  citizenReports?: CitizenReport[];
   hasPublishedContent: boolean;
 }
 
@@ -319,19 +410,30 @@ export async function fetchAllRwFromSupabase(includePrivate: boolean): Promise<R
     let duesBills: DuesBill[] = [];
     let letters: DigitalLetter[] = [];
     let sosAlerts: SosAlert[] = [];
+    let assetLoans: AssetLoan[] | undefined;
 
     if (includePrivate) {
-      const [resQ, dueQ, letQ, sosQ] = await Promise.all([
+      const [resQ, dueQ, letQ, sosQ, loanQ] = await Promise.all([
         sb.from('rw_residents').select('*').order('updated_at', { ascending: false }),
         sb.from('rw_dues_bills').select('*').order('due_date', { ascending: false }),
         sb.from('rw_letters').select('*').order('updated_at', { ascending: false }),
         sb.from('rw_sos_alerts').select('*').order('created_at', { ascending: false }),
+        sb.from('rw_asset_loans').select('*').order('borrow_date', { ascending: false }),
       ]);
       if (!resQ.error && resQ.data) residents = resQ.data.map(mapResident);
       if (!dueQ.error && dueQ.data) duesBills = dueQ.data.map(mapDues);
       if (!letQ.error && letQ.data) letters = letQ.data.map(mapLetter);
       if (!sosQ.error && sosQ.data) sosAlerts = sosQ.data.map(mapSos);
+      if (!loanQ.error && loanQ.data) assetLoans = loanQ.data.map(mapLoan);
     }
+
+    // Phase 2 public-readable tables (silently omitted if migration 20261228c not run yet)
+    const [docQ, patQ, invItemQ, repQ] = await Promise.all([
+      sb.from('rw_documents').select('*').order('doc_date', { ascending: false }),
+      sb.from('rw_patrol_schedules').select('*').order('schedule_date', { ascending: false }),
+      sb.from('rw_inventory_items').select('*').order('name', { ascending: true }),
+      sb.from('rw_citizen_reports').select('*').order('created_at', { ascending: false }),
+    ]);
 
     const officers = (offRes.data || []).map(mapOfficer);
     const finances = (finRes.data || []).map(mapFinance);
@@ -349,6 +451,11 @@ export async function fetchAllRwFromSupabase(includePrivate: boolean): Promise<R
       letters,
       sosAlerts,
       inviteLinks: !invRes.error && invRes.data ? invRes.data.map(mapInvite) : [],
+      documents: !docQ.error && docQ.data ? docQ.data.map(mapDocument) : undefined,
+      patrolSchedules: !patQ.error && patQ.data ? patQ.data.map(mapPatrol) : undefined,
+      inventoryItems: !invItemQ.error && invItemQ.data ? invItemQ.data.map(mapInventory) : undefined,
+      assetLoans,
+      citizenReports: !repQ.error && repQ.data ? repQ.data.map(mapReport) : undefined,
       hasPublishedContent:
         officers.length > 0 ||
         finances.length > 0 ||
@@ -694,6 +801,181 @@ export const rwDb = {
   },
   async deleteSos(id: string): Promise<QueryError> {
     const { error } = await sb.from('rw_sos_alerts').delete().eq('id', id);
+    return error;
+  },
+
+  // Phase 2: Documents
+  async insertDocument(input: Omit<DocumentArchive, 'id' | 'updatedAt'>): Promise<{ row?: DocumentArchive; error: QueryError }> {
+    const { data, error } = await sb
+      .from('rw_documents')
+      .insert({
+        scope: input.scope,
+        category: input.category,
+        doc_number: input.docNumber,
+        title: input.title,
+        doc_date: input.docDate,
+        sender_or_target: input.senderOrTarget,
+        summary: input.summary,
+        file_url: input.fileUrl ?? null,
+        status: input.status,
+      })
+      .select('*')
+      .single();
+    return { row: data ? mapDocument(data) : undefined, error };
+  },
+  async updateDocument(id: string, patch: Partial<Omit<DocumentArchive, 'id'>>): Promise<QueryError> {
+    const payload: AnyRow = { updated_at: new Date().toISOString() };
+    if (patch.scope !== undefined) payload.scope = patch.scope;
+    if (patch.category !== undefined) payload.category = patch.category;
+    if (patch.docNumber !== undefined) payload.doc_number = patch.docNumber;
+    if (patch.title !== undefined) payload.title = patch.title;
+    if (patch.docDate !== undefined) payload.doc_date = patch.docDate;
+    if (patch.senderOrTarget !== undefined) payload.sender_or_target = patch.senderOrTarget;
+    if (patch.summary !== undefined) payload.summary = patch.summary;
+    if ('fileUrl' in patch) payload.file_url = patch.fileUrl ?? null;
+    if (patch.status !== undefined) payload.status = patch.status;
+    const { error } = await sb.from('rw_documents').update(payload).eq('id', id);
+    return error;
+  },
+  async deleteDocument(id: string): Promise<QueryError> {
+    const { error } = await sb.from('rw_documents').delete().eq('id', id);
+    return error;
+  },
+
+  // Phase 2: Patrol Schedules
+  async insertPatrol(input: Omit<PatrolSchedule, 'id' | 'updatedAt'>): Promise<{ row?: PatrolSchedule; error: QueryError }> {
+    const { data, error } = await sb
+      .from('rw_patrol_schedules')
+      .insert({
+        rt_id: input.rtId,
+        day_of_week: input.dayOfWeek,
+        post_name: input.postName,
+        schedule_date: input.scheduleDate,
+        members: input.members,
+        notes: input.notes ?? null,
+      })
+      .select('*')
+      .single();
+    return { row: data ? mapPatrol(data) : undefined, error };
+  },
+  async updatePatrol(id: string, patch: Partial<Omit<PatrolSchedule, 'id'>>): Promise<QueryError> {
+    const payload: AnyRow = { updated_at: new Date().toISOString() };
+    if (patch.rtId !== undefined) payload.rt_id = patch.rtId;
+    if (patch.dayOfWeek !== undefined) payload.day_of_week = patch.dayOfWeek;
+    if (patch.postName !== undefined) payload.post_name = patch.postName;
+    if (patch.scheduleDate !== undefined) payload.schedule_date = patch.scheduleDate;
+    if (patch.members !== undefined) payload.members = patch.members;
+    if ('notes' in patch) payload.notes = patch.notes ?? null;
+    const { error } = await sb.from('rw_patrol_schedules').update(payload).eq('id', id);
+    return error;
+  },
+  async deletePatrol(id: string): Promise<QueryError> {
+    const { error } = await sb.from('rw_patrol_schedules').delete().eq('id', id);
+    return error;
+  },
+
+  // Phase 2: Inventory Items
+  async insertInventory(input: Omit<InventoryItem, 'id' | 'updatedAt'>): Promise<{ row?: InventoryItem; error: QueryError }> {
+    const { data, error } = await sb
+      .from('rw_inventory_items')
+      .insert({
+        scope: input.scope,
+        name: input.name,
+        category: input.category,
+        total_qty: input.totalQty,
+        available_qty: input.availableQty,
+        condition: input.condition,
+        location: input.location,
+        notes: input.notes ?? null,
+      })
+      .select('*')
+      .single();
+    return { row: data ? mapInventory(data) : undefined, error };
+  },
+  async updateInventory(id: string, patch: Partial<Omit<InventoryItem, 'id'>>): Promise<QueryError> {
+    const payload: AnyRow = { updated_at: new Date().toISOString() };
+    if (patch.scope !== undefined) payload.scope = patch.scope;
+    if (patch.name !== undefined) payload.name = patch.name;
+    if (patch.category !== undefined) payload.category = patch.category;
+    if (patch.totalQty !== undefined) payload.total_qty = patch.totalQty;
+    if (patch.availableQty !== undefined) payload.available_qty = patch.availableQty;
+    if (patch.condition !== undefined) payload.condition = patch.condition;
+    if (patch.location !== undefined) payload.location = patch.location;
+    if ('notes' in patch) payload.notes = patch.notes ?? null;
+    const { error } = await sb.from('rw_inventory_items').update(payload).eq('id', id);
+    return error;
+  },
+  async deleteInventory(id: string): Promise<QueryError> {
+    const { error } = await sb.from('rw_inventory_items').delete().eq('id', id);
+    return error;
+  },
+
+  // Phase 2: Asset Loans
+  async insertLoan(input: Omit<AssetLoan, 'id' | 'updatedAt'>, selectBack: boolean): Promise<{ row?: AssetLoan; error: QueryError }> {
+    const payload: AnyRow = {
+      asset_id: input.assetId || null,
+      asset_name: input.assetName,
+      rt_id: input.rtId,
+      borrower_name: input.borrowerName,
+      borrower_phone: input.borrowerPhone,
+      quantity: input.quantity,
+      borrow_date: input.borrowDate,
+      return_date: input.returnDate,
+      purpose: input.purpose,
+      status: input.status,
+    };
+    if (!selectBack) {
+      const { error } = await sb.from('rw_asset_loans').insert(payload);
+      return { error };
+    }
+    const { data, error } = await sb.from('rw_asset_loans').insert(payload).select('*').single();
+    return { row: data ? mapLoan(data) : undefined, error };
+  },
+  async updateLoan(id: string, status: LoanStatus): Promise<QueryError> {
+    const { error } = await sb
+      .from('rw_asset_loans')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    return error;
+  },
+  async deleteLoan(id: string): Promise<QueryError> {
+    const { error } = await sb.from('rw_asset_loans').delete().eq('id', id);
+    return error;
+  },
+
+  // Phase 2: Citizen Reports / Forum
+  async insertReport(entry: CitizenReport, selectBack: boolean): Promise<{ row?: CitizenReport; error: QueryError }> {
+    const payload: AnyRow = {
+      rt_id: entry.rtId,
+      type: entry.type,
+      category: entry.category,
+      title: entry.title,
+      description: entry.description,
+      reporter_name: entry.reporterName,
+      reporter_phone: entry.reporterPhone ?? null,
+      location: entry.location ?? null,
+      status: entry.status,
+      votes: entry.votes,
+    };
+    if (!selectBack) {
+      const { error } = await sb.from('rw_citizen_reports').insert(payload);
+      return { error };
+    }
+    const { data, error } = await sb.from('rw_citizen_reports').insert(payload).select('*').single();
+    return { row: data ? mapReport(data) : undefined, error };
+  },
+  async updateReport(id: string, patch: Partial<Omit<CitizenReport, 'id'>>): Promise<QueryError> {
+    const payload: AnyRow = { updated_at: new Date().toISOString() };
+    if (patch.status !== undefined) payload.status = patch.status;
+    if ('response' in patch) payload.response = patch.response ?? null;
+    if ('respondedBy' in patch) payload.responded_by = patch.respondedBy ?? null;
+    if ('respondedAt' in patch) payload.responded_at = patch.respondedAt ?? null;
+    if (patch.votes !== undefined) payload.votes = patch.votes;
+    const { error } = await sb.from('rw_citizen_reports').update(payload).eq('id', id);
+    return error;
+  },
+  async deleteReport(id: string): Promise<QueryError> {
+    const { error } = await sb.from('rw_citizen_reports').delete().eq('id', id);
     return error;
   },
 

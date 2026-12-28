@@ -84,7 +84,7 @@ export const LettersManagerPanel: React.FC<LettersManagerPanelProps> = ({ mode, 
   };
 
   const handleApproveRw = (letter: DigitalLetter) => {
-    const approver = session?.displayName || 'Bp. Moch. Ruri (Ketua RW 10)';
+    const approver = session?.displayName || 'Bp. Fatkurohman Tri Hadi, S.M (Ketua RW 10)';
     approveLetterByRw(letter.id, approver);
     toast({
       title: 'Surat disahkan oleh RW 10',
