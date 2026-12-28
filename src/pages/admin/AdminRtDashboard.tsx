@@ -14,7 +14,6 @@ import {
   UserCheck,
   FileText,
   Receipt,
-  ShieldAlert,
   RefreshCw,
   FolderOpen,
   Shield,
@@ -32,7 +31,6 @@ import { RtUnitsManagerPanel } from '@/components/admin/RtUnitsManagerPanel';
 import { ResidentsManagerPanel } from '@/components/admin/ResidentsManagerPanel';
 import { DuesManagerPanel } from '@/components/admin/DuesManagerPanel';
 import { LettersManagerPanel } from '@/components/admin/LettersManagerPanel';
-import { SosManagerPanel } from '@/components/admin/SosManagerPanel';
 import { DocumentsManagerPanel } from '@/components/admin/DocumentsManagerPanel';
 import { PatrolManagerPanel } from '@/components/admin/PatrolManagerPanel';
 import { InventoryManagerPanel } from '@/components/admin/InventoryManagerPanel';
@@ -136,12 +134,6 @@ const AdminRtDashboard = () => {
       label: 'Iuran & Tunggakan',
       icon: Receipt,
       badge: data.duesBills.filter((d) => d.rtId === rtUnit.id && d.status === 'menunggu_verifikasi').length,
-    },
-    {
-      id: 'sos',
-      label: 'Darurat (SOS)',
-      icon: ShieldAlert,
-      badge: data.sosAlerts.filter((s) => s.rtId === rtUnit.id && s.status === 'aktif').length,
     },
     {
       id: 'keuangan',
@@ -414,7 +406,6 @@ const AdminRtDashboard = () => {
       {activeTab === 'warga' && <ResidentsManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
       {activeTab === 'surat' && <LettersManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
       {activeTab === 'iuran' && <DuesManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
-      {activeTab === 'sos' && <SosManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
       {activeTab === 'keuangan' && <FinanceManagerPanel mode="rt" fixedScope={rtUnit.id} />}
       {activeTab === 'pengurus' && <OfficersManagerPanel mode="rt" fixedScope={rtUnit.id} />}
       {activeTab === 'aktivitas' && <ActivitiesManagerPanel mode="rt" fixedScope={rtUnit.id} />}

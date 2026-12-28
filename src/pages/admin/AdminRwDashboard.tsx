@@ -16,7 +16,6 @@ import {
   CheckCircle2,
   Clock,
   FileText,
-  ShieldAlert,
   UserCheck,
   Receipt,
   RefreshCw,
@@ -46,7 +45,6 @@ import { RtUnitsManagerPanel } from '@/components/admin/RtUnitsManagerPanel';
 import { ResidentsManagerPanel } from '@/components/admin/ResidentsManagerPanel';
 import { DuesManagerPanel } from '@/components/admin/DuesManagerPanel';
 import { LettersManagerPanel } from '@/components/admin/LettersManagerPanel';
-import { SosManagerPanel } from '@/components/admin/SosManagerPanel';
 import { DocumentsManagerPanel } from '@/components/admin/DocumentsManagerPanel';
 import { PatrolManagerPanel } from '@/components/admin/PatrolManagerPanel';
 import { InventoryManagerPanel } from '@/components/admin/InventoryManagerPanel';
@@ -129,7 +127,6 @@ const AdminRwDashboard = () => {
     { id: 'warga', label: 'Data Warga & KK', icon: UserCheck, badge: data.residents.filter((r) => r.status === 'pending').length },
     { id: 'surat', label: 'Surat Digital', icon: FileText, badge: data.letters.filter((l) => l.status === 'menunggu_rw').length },
     { id: 'iuran', label: 'Iuran & Tunggakan', icon: Receipt, badge: data.duesBills.filter((d) => d.status === 'menunggu_verifikasi').length },
-    { id: 'sos', label: 'Darurat (SOS)', icon: ShieldAlert, badge: data.sosAlerts.filter((s) => s.status === 'aktif').length },
     { id: 'keuangan', label: 'Keuangan Gabungan', icon: Wallet, badge: draftCounts.fin },
     { id: 'pengurus', label: 'Struktur Pengurus', icon: Users, badge: draftCounts.off },
     { id: 'aktivitas', label: 'Aktivitas Warga', icon: Newspaper, badge: draftCounts.act },
@@ -191,7 +188,7 @@ const AdminRwDashboard = () => {
   const handleSeedSupabase = async () => {
     if (
       !window.confirm(
-        'Kirim data contoh awal Klampisan (pengurus, kas, aktivitas, pengumuman, warga, iuran, surat, SOS) ke database Supabase live?',
+        'Kirim data contoh awal Klampisan (pengurus, kas, aktivitas, pengumuman, warga, iuran, surat) ke database Supabase live?',
       )
     ) {
       return;
@@ -430,7 +427,6 @@ const AdminRwDashboard = () => {
       {activeTab === 'warga' && <ResidentsManagerPanel mode="rw" />}
       {activeTab === 'surat' && <LettersManagerPanel mode="rw" />}
       {activeTab === 'iuran' && <DuesManagerPanel mode="rw" />}
-      {activeTab === 'sos' && <SosManagerPanel mode="rw" />}
       {activeTab === 'keuangan' && <FinanceManagerPanel mode="rw" />}
       {activeTab === 'pengurus' && <OfficersManagerPanel mode="rw" />}
       {activeTab === 'aktivitas' && <ActivitiesManagerPanel mode="rw" />}
