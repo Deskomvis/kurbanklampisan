@@ -59,6 +59,7 @@ const AdminRwDashboard = () => {
   const {
     data,
     session,
+    isAuthReady,
     dataSource,
     isSyncing,
     loginAsRt,
@@ -76,10 +77,15 @@ const AdminRwDashboard = () => {
   const [activeTab, setActiveTab] = useState('ringkasan');
 
   useEffect(() => {
-    if (session?.authProvider === 'supabase' && session.role !== 'rw_admin') {
+    if (!isAuthReady) return;
+    if (!session || session.authProvider !== 'supabase') {
+      navigate('/admin', { replace: true });
+      return;
+    }
+    if (session.role !== 'rw_admin') {
       navigate(session.rtId ? `/admin/rt/${session.rtId}` : '/admin', { replace: true });
     }
-  }, [session, navigate]);
+  }, [isAuthReady, session, navigate]);
 
   const draftCounts = useMemo(() => {
     const fin = data.finances.filter((f) => f.status === 'draft').length;
@@ -202,6 +208,14 @@ const AdminRwDashboard = () => {
     await refreshFromSupabase();
     toast({ title: 'Data disinkronkan dari Supabase' });
   };
+
+  if (!isAuthReady || !session || session.authProvider !== 'supabase') {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6 text-sm text-stone-600">
+        Memeriksa sesi pengurus...
+      </div>
+    );
+  }
 
   return (
     <AdminShell
@@ -445,7 +459,7 @@ const AdminRwDashboard = () => {
               <p className="text-sm text-emerald-950/80">
                 {dataSource === 'supabase'
                   ? 'Anda sedang terhubung ke Supabase live. Gunakan tombol ini hanya sekali untuk mengisi data contoh awal jika tabel masih kosong.'
-                  : 'Login melalui tab "Login Supabase Auth" di halaman /admin sebagai Admin RW untuk mengaktifkan sinkronisasi & seed data ke Supabase live.'}
+                  : 'Login di halaman /admin sebagai Admin RW untuk mengaktifkan sinkronisasi & seed data ke Supabase live.'}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">

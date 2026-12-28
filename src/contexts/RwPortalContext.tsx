@@ -116,6 +116,7 @@ interface RwPortalContextType {
   data: RwPortalData;
   session: RwAdminSession | null;
   supabaseTablesReady: boolean;
+  isAuthReady: boolean;
   isSyncing: boolean;
   dataSource: DataSourceMode;
 
@@ -234,6 +235,7 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [data, setData] = useState<RwPortalData>(loadInitialData);
   const [session, setSession] = useState<RwAdminSession | null>(loadInitialSession);
   const [supabaseTablesReady, setSupabaseTablesReady] = useState(false);
+  const [isAuthReady, setIsAuthReady] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
   const isLiveSupabaseAdmin = session?.authProvider === 'supabase' && supabaseTablesReady;
@@ -303,18 +305,23 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   useEffect(() => {
     let active = true;
     (async () => {
-      const ready = await checkRwSupabaseTablesReady();
-      if (!active) return;
-      setSupabaseTablesReady(ready);
-      if (!ready) return;
+      try {
+        const ready = await checkRwSupabaseTablesReady();
+        if (!active) return;
+        setSupabaseTablesReady(ready);
+        if (!ready) return;
 
-      const restored = await getActiveSupabaseSession();
-      if (!active) return;
-      if (restored) {
-        setSession(restored);
-        await refreshFromSupabase(true);
-      } else {
-        await refreshFromSupabase(false);
+        const restored = await getActiveSupabaseSession();
+        if (!active) return;
+        if (restored) {
+          setSession(restored);
+          await refreshFromSupabase(true);
+        } else {
+          setSession((prev) => (prev?.authProvider === 'supabase' ? null : prev));
+          await refreshFromSupabase(false);
+        }
+      } finally {
+        if (active) setIsAuthReady(true);
       }
     })();
     return () => {
@@ -1310,6 +1317,7 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
       data,
       session,
       supabaseTablesReady,
+      isAuthReady,
       isSyncing,
       dataSource,
       loginAsRw,
@@ -1385,6 +1393,7 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
       data,
       session,
       supabaseTablesReady,
+      isAuthReady,
       isSyncing,
       dataSource,
       loginAsRw,

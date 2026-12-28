@@ -6,57 +6,119 @@ import {
   ArrowRight,
   ArrowLeft,
   Users,
-  Database,
   CheckCircle2,
   Mail,
   Lock,
   Loader2,
+  LogOut,
 } from 'lucide-react';
 import { useRwPortal } from '@/contexts/RwPortalContext';
 import klampisanLogoWhite from '@/assets/Logo-klampisan-putih.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 
+type LoginTarget =
+  | { kind: 'rw'; label: string; emailHint: string }
+  | { kind: 'rt'; rtId: string; code: string; label: string; emailHint: string };
+
 const AdminEntry = () => {
-  const { data, supabaseTablesReady, loginAsRw, loginAsRt, loginWithSupabase } = useRwPortal();
+  const { data, session, supabaseTablesReady, loginWithSupabase, logout } = useRwPortal();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [adminName, setAdminName] = useState('');
-  const [authTab, setAuthTab] = useState<'preview' | 'supabase'>('preview');
+
+  const [loginTarget, setLoginTarget] = useState<LoginTarget | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleEnterRw = () => {
-    loginAsRw(adminName.trim() || 'Pengurus RW 10');
-    navigate('/admin/rw');
+  const isSupabaseLoggedIn = session?.authProvider === 'supabase';
+
+  const openLoginForRw = () => {
+    if (isSupabaseLoggedIn && session?.role === 'rw_admin') {
+      navigate('/admin/rw');
+      return;
+    }
+    setEmail('adminrw10@klampisan.com');
+    setPassword('');
+    setLoginTarget({
+      kind: 'rw',
+      label: data.rwName,
+      emailHint: 'adminrw10@klampisan.com',
+    });
   };
 
-  const handleEnterRt = (rtId: string, rtCode: string) => {
-    const ok = loginAsRt(rtId, adminName.trim() || `Pengurus ${rtCode}`);
-    if (ok) navigate(`/admin/rt/${rtId}`);
+  const openLoginForRt = (rtId: string, rtCode: string, rtName: string) => {
+    if (
+      isSupabaseLoggedIn &&
+      (session?.role === 'rw_admin' || (session?.role === 'rt_admin' && session.rtId === rtId))
+    ) {
+      navigate(`/admin/rt/${rtId}`);
+      return;
+    }
+    const cleanCode = rtCode.toLowerCase().replace(/\s+/g, '');
+    setEmail(`admin${cleanCode}@klampisan.com`);
+    setPassword('');
+    setLoginTarget({
+      kind: 'rt',
+      rtId,
+      code: rtCode,
+      label: rtName,
+      emailHint: `admin${cleanCode}@klampisan.com`,
+    });
   };
 
-  const handleSupabaseLogin = async (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password) return;
+    if (!email.trim() || !password || !loginTarget) return;
     setSubmitting(true);
     const res = await loginWithSupabase(email.trim(), password);
     setSubmitting(false);
-    if (res.ok && res.session) {
-      toast({ title: 'Login berhasil', description: `Selamat datang, ${res.session.displayName}` });
-      if (res.session.role === 'rw_admin') navigate('/admin/rw');
-      else navigate(`/admin/rt/${res.session.rtId || 'rt-01'}`);
-    } else {
+
+    if (!res.ok || !res.session) {
       toast({
         title: 'Login gagal',
-        description: res.message || 'Periksa email, password, dan status migrasi Supabase.',
+        description: res.message || 'Periksa email dan password pengurus Anda.',
         variant: 'destructive',
       });
+      return;
     }
+
+    const logged = res.session;
+    setLoginTarget(null);
+
+    if (logged.role === 'rw_admin') {
+      toast({ title: 'Login berhasil', description: `Selamat datang, ${logged.displayName}` });
+      if (loginTarget.kind === 'rt') {
+        navigate(`/admin/rt/${loginTarget.rtId}`);
+      } else {
+        navigate('/admin/rw');
+      }
+      return;
+    }
+
+    const assignedRt = logged.rtId || 'rt-01';
+    if (loginTarget.kind === 'rw' || loginTarget.rtId !== assignedRt) {
+      toast({
+        title: 'Login berhasil',
+        description: `Akun Anda terdaftar sebagai ${logged.displayName} — diarahkan ke dashboard wilayah Anda.`,
+      });
+    } else {
+      toast({ title: 'Login berhasil', description: `Selamat datang, ${logged.displayName}` });
+    }
+    navigate(`/admin/rt/${assignedRt}`);
   };
+
+  const activeDashboardPath =
+    session?.role === 'rw_admin' ? '/admin/rw' : `/admin/rt/${session?.rtId || 'rt-01'}`;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-stone-900 text-white flex flex-col">
@@ -89,129 +151,55 @@ const AdminEntry = () => {
             Dashboard Admin RW 10 &amp; RT Klampisan
           </h1>
           <p className="text-emerald-100/90 text-base md:text-lg mt-3 leading-relaxed">
-            Pilih peran pengurus untuk menerbitkan laporan transparansi keuangan, struktur kepengurusan, aktivitas warga, dan pengumuman resmi ke website Portal Dusun Klampisan.
+            Pilih kartu dashboard di bawah lalu masuk menggunakan akun pengurus untuk menerbitkan data transparansi keuangan, kepengurusan, aktivitas warga, dan pengumuman resmi.
           </p>
         </div>
 
-        {/* Mode Tabs */}
-        <div className="inline-flex w-fit rounded-2xl bg-white/10 p-1 border border-white/15 mb-6">
-          <button
-            type="button"
-            onClick={() => setAuthTab('preview')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-              authTab === 'preview' ? 'bg-white text-emerald-950 shadow' : 'text-emerald-100 hover:text-white'
-            }`}
-          >
-            Mode Pratinjau Lokal
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthTab('supabase')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 ${
-              authTab === 'supabase' ? 'bg-white text-emerald-950 shadow' : 'text-emerald-100 hover:text-white'
-            }`}
-          >
-            Login Supabase Auth
-            {supabaseTablesReady && (
-              <span className="w-2 h-2 rounded-full bg-emerald-500" title="Tabel Supabase siap" />
-            )}
-          </button>
-        </div>
-
-        {authTab === 'supabase' ? (
-          <div className="max-w-md bg-white text-stone-900 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5">
-            <div>
-              <span
-                className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                  supabaseTablesReady
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                }`}
-              >
-                <Database className="w-3.5 h-3.5" />
-                {supabaseTablesReady ? 'Database Supabase Siap' : 'Migrasi SQL Belum Aktif'}
+        {/* Active Session Banner */}
+        {isSupabaseLoggedIn && session && (
+          <div className="mb-6 bg-white/10 backdrop-blur-xs border border-emerald-400/30 rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
+              <span>
+                Masuk sebagai <strong>{session.displayName}</strong>
+                {session.email ? ` (${session.email})` : ''}
               </span>
-              <h2 className="text-2xl font-extrabold mt-3">Login Pengurus Resmi</h2>
-              <p className="text-sm text-stone-600 mt-1">
-                Masuk menggunakan akun email &amp; password Supabase Auth. Hak akses RW/RT dibaca otomatis dari tabel{' '}
-                <code className="bg-stone-100 px-1 rounded text-xs">rw_user_roles</code>.
-              </p>
             </div>
-
-            <form onSubmit={handleSupabaseLogin} className="space-y-4">
-              <div>
-                <Label htmlFor="sb-email">Email Pengurus</Label>
-                <div className="relative mt-1">
-                  <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <Input
-                    id="sb-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ketua@klampisan.com"
-                    className="pl-9 rounded-xl"
-                  />
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="sb-pass">Password</Label>
-                <div className="relative mt-1">
-                  <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <Input
-                    id="sb-pass"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="pl-9 rounded-xl"
-                  />
-                </div>
-              </div>
+            <div className="flex items-center gap-2 shrink-0">
               <Button
-                type="submit"
-                disabled={submitting}
-                className="w-full h-12 bg-emerald-900 hover:bg-emerald-950 text-white rounded-2xl font-bold gap-2"
+                size="sm"
+                onClick={() => navigate(activeDashboardPath)}
+                className="bg-white text-emerald-950 hover:bg-emerald-50 rounded-xl font-bold"
               >
-                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                Masuk dengan Supabase Auth
+                Buka Dashboard
               </Button>
-            </form>
-
-            {!supabaseTablesReady && (
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 leading-relaxed">
-                Tabel RW Portal belum terdeteksi di project Supabase aktif. Jalankan{' '}
-                <code className="font-mono bg-amber-100 px-1 rounded">
-                  supabase/migrations/20261228_rw_portal.sql
-                </code>{' '}
-                terlebih dahulu, atau gunakan tab <strong>Mode Pratinjau Lokal</strong>.
-              </p>
-            )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={logout}
+                className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white rounded-xl gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Keluar
+              </Button>
+            </div>
           </div>
-        ) : (
-        <>
-        {/* Optional Display Name */}
-        <div className="max-w-md mb-8 bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-4">
-          <Label htmlFor="admin-display-name" className="text-xs font-bold uppercase tracking-wider text-emerald-100">
-            Nama Pengurus (opsional)
-          </Label>
-          <Input
-            id="admin-display-name"
-            placeholder="Contoh: Bp. Fatkurohman Tri Hadi, S.M / Bendahara RT 01"
-            value={adminName}
-            onChange={(e) => setAdminName(e.target.value)}
-            className="mt-1.5 bg-white text-stone-900 border-0 rounded-xl placeholder:text-stone-400"
-          />
-        </div>
+        )}
 
         {/* Cards */}
         <div className="grid lg:grid-cols-12 gap-6">
           {/* RW Admin Card */}
           <div className="lg:col-span-5 bg-white text-stone-900 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col justify-between">
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-900 text-white flex items-center justify-center mb-4">
-                <ShieldCheck className="w-6 h-6" />
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-900 text-white flex items-center justify-center">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                {isSupabaseLoggedIn && session?.role === 'rw_admin' && (
+                  <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
+                    Sesi Aktif
+                  </span>
+                )}
               </div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                 Akses Penuh Lintas RT
@@ -228,20 +216,22 @@ const AdminEntry = () => {
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                  Moderasi &amp; publikasi data dari RT
+                  Pengesahan surat digital &amp; publikasi data
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                  Ekspor / impor cadangan data JSON
+                  Ekspor / impor cadangan &amp; sinkronisasi live
                 </li>
               </ul>
             </div>
 
             <Button
-              onClick={handleEnterRw}
+              onClick={openLoginForRw}
               className="mt-6 w-full h-12 bg-emerald-900 hover:bg-emerald-950 text-white rounded-2xl font-bold text-base gap-2"
             >
-              Masuk Dashboard RW 10
+              {isSupabaseLoggedIn && session?.role === 'rw_admin'
+                ? 'Buka Dashboard RW 10'
+                : 'Masuk Dashboard RW 10'}
               <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
@@ -255,58 +245,139 @@ const AdminEntry = () => {
               </div>
               <h2 className="text-2xl font-extrabold">Dashboard Pengurus RT</h2>
               <p className="text-sm text-emerald-100/85 mt-1 leading-relaxed">
-                Setiap pengurus RT mengelola dan menerbitkan data khusus wilayahnya sendiri (kas RT, struktur pengurus RT, aktivitas warga, dan pengumuman RT).
+                Setiap pengurus RT mengelola dan menerbitkan data khusus wilayahnya sendiri (kas RT, struktur pengurus RT, aktivitas warga, surat, dan pengumuman RT).
               </p>
 
               <div className="grid sm:grid-cols-2 gap-4 mt-6">
-                {data.rtUnits.map((rt) => (
-                  <div
-                    key={rt.id}
-                    className="bg-white text-stone-900 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-lg"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold bg-stone-100 text-stone-800 px-2.5 py-0.5 rounded-full">
-                          {rt.code}
-                        </span>
-                        <span className="text-xs text-stone-500 inline-flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5" />
-                          {rt.householdsCount} KK
-                        </span>
-                      </div>
-                      <h3 className="text-lg font-extrabold mt-2.5">{rt.name}</h3>
-                      <p className="text-xs text-stone-600 mt-1">
-                        Ketua: <strong>{rt.leaderName || '-'}</strong>
-                      </p>
-                    </div>
-                    <Button
-                      onClick={() => handleEnterRt(rt.id, rt.code)}
-                      variant="outline"
-                      className="w-full rounded-xl border-emerald-800 text-emerald-900 hover:bg-emerald-50 font-bold gap-1.5"
+                {data.rtUnits.map((rt) => {
+                  const isActiveRt =
+                    isSupabaseLoggedIn &&
+                    (session?.role === 'rw_admin' ||
+                      (session?.role === 'rt_admin' && session.rtId === rt.id));
+                  return (
+                    <div
+                      key={rt.id}
+                      className="bg-white text-stone-900 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-lg"
                     >
-                      Masuk {rt.code}
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold bg-stone-100 text-stone-800 px-2.5 py-0.5 rounded-full">
+                            {rt.code}
+                          </span>
+                          <span className="text-xs text-stone-500 inline-flex items-center gap-1">
+                            <Users className="w-3.5 h-3.5" />
+                            {rt.householdsCount} KK
+                          </span>
+                        </div>
+                        <h3 className="text-lg font-extrabold mt-2.5">{rt.name}</h3>
+                        <p className="text-xs text-stone-600 mt-1">
+                          Ketua: <strong>{rt.leaderName || '-'}</strong>
+                        </p>
+                      </div>
+                      <Button
+                        onClick={() => openLoginForRt(rt.id, rt.code, rt.name)}
+                        variant="outline"
+                        className="w-full rounded-xl border-emerald-800 text-emerald-900 hover:bg-emerald-50 font-bold gap-1.5"
+                      >
+                        {isActiveRt ? `Buka ${rt.code}` : `Masuk ${rt.code}`}
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="mt-6 rounded-2xl bg-black/25 border border-white/10 p-4 flex items-start gap-3 text-xs text-emerald-100/90">
-              <Database className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-              <p className="leading-relaxed">
-                <strong>Catatan Keamanan:</strong> Akses cepat ini berjalan dalam <strong>mode pratinjau lokal (browser)</strong> tanpa autentikasi server agar mudah dicoba pengurus. Untuk penggunaan online antar perangkat, gunakan tab <strong>Login Supabase Auth</strong> setelah menjalankan{' '}
-                <code className="bg-white/10 px-1 py-0.5 rounded font-mono">
-                  supabase/migrations/20261228_rw_portal.sql
-                </code>
-                .
-              </p>
+            <div className="mt-6 rounded-2xl bg-black/25 border border-white/10 p-4 flex items-center justify-between gap-3 text-xs text-emerald-100/90">
+              <span className="leading-relaxed">
+                Autentikasi resmi pengurus via <strong>Supabase Auth</strong> dengan pemisahan hak akses tiap RT.
+              </span>
+              <span
+                className={`shrink-0 px-2.5 py-1 rounded-full font-bold ${
+                  supabaseTablesReady
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+                    : 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
+                }`}
+              >
+                {supabaseTablesReady ? 'Server Siap' : 'Memeriksa...'}
+              </span>
             </div>
           </div>
         </div>
-        </>
-        )}
       </main>
+
+      {/* Single-Mode Login Modal */}
+      <Dialog open={!!loginTarget} onOpenChange={(open) => !open && setLoginTarget(null)}>
+        <DialogContent className="max-w-md rounded-3xl">
+          <DialogHeader>
+            <div className="w-11 h-11 rounded-2xl bg-emerald-900 text-white flex items-center justify-center mb-2">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <DialogTitle className="text-2xl font-extrabold text-stone-900">
+              {loginTarget?.kind === 'rw'
+                ? 'Login Admin RW 10'
+                : `Login Admin ${loginTarget?.code || 'RT'}`}
+            </DialogTitle>
+            <DialogDescription>
+              Masuk dengan akun pengurus untuk mengelola <strong>{loginTarget?.label}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleLoginSubmit} className="space-y-4 mt-1">
+            <div>
+              <Label htmlFor="login-email">Email Pengurus</Label>
+              <div className="relative mt-1">
+                <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  id="login-email"
+                  type="email"
+                  required
+                  autoFocus
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={loginTarget?.emailHint || 'admin@klampisan.com'}
+                  className="pl-9 rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="login-password">Password</Label>
+              <div className="relative mt-1">
+                <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  id="login-password"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="pl-9 rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setLoginTarget(null)}
+                className="rounded-xl"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="bg-emerald-900 hover:bg-emerald-950 text-white rounded-xl font-bold gap-2"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Masuk Dashboard
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

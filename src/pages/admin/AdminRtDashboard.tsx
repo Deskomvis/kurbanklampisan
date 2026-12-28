@@ -42,20 +42,20 @@ import { Badge } from '@/components/ui/badge';
 
 const AdminRtDashboard = () => {
   const { rtId } = useParams<{ rtId: string }>();
-  const { data, session, dataSource, isSyncing, refreshFromSupabase, logout } = useRwPortal();
+  const { data, session, isAuthReady, dataSource, isSyncing, refreshFromSupabase, logout } = useRwPortal();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('ringkasan');
 
   useEffect(() => {
-    if (
-      session?.authProvider === 'supabase' &&
-      session.role === 'rt_admin' &&
-      session.rtId &&
-      rtId !== session.rtId
-    ) {
+    if (!isAuthReady) return;
+    if (!session || session.authProvider !== 'supabase') {
+      navigate('/admin', { replace: true });
+      return;
+    }
+    if (session.role === 'rt_admin' && session.rtId && rtId !== session.rtId) {
       navigate(`/admin/rt/${session.rtId}`, { replace: true });
     }
-  }, [session, rtId, navigate]);
+  }, [isAuthReady, session, rtId, navigate]);
 
   const rtUnit = data.rtUnits.find((rt) => rt.id === rtId);
 
@@ -188,6 +188,14 @@ const AdminRtDashboard = () => {
     logout();
     navigate('/admin');
   };
+
+  if (!isAuthReady || !session || session.authProvider !== 'supabase') {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6 text-sm text-stone-600">
+        Memeriksa sesi pengurus...
+      </div>
+    );
+  }
 
   return (
     <AdminShell
