@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -45,6 +45,17 @@ const AdminRtDashboard = () => {
   const { data, session, dataSource, isSyncing, refreshFromSupabase, logout } = useRwPortal();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('ringkasan');
+
+  useEffect(() => {
+    if (
+      session?.authProvider === 'supabase' &&
+      session.role === 'rt_admin' &&
+      session.rtId &&
+      rtId !== session.rtId
+    ) {
+      navigate(`/admin/rt/${session.rtId}`, { replace: true });
+    }
+  }, [session, rtId, navigate]);
 
   const rtUnit = data.rtUnits.find((rt) => rt.id === rtId);
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -75,6 +75,12 @@ const AdminRwDashboard = () => {
 
   const [activeTab, setActiveTab] = useState('ringkasan');
 
+  useEffect(() => {
+    if (session?.authProvider === 'supabase' && session.role !== 'rw_admin') {
+      navigate(session.rtId ? `/admin/rt/${session.rtId}` : '/admin', { replace: true });
+    }
+  }, [session, navigate]);
+
   const draftCounts = useMemo(() => {
     const fin = data.finances.filter((f) => f.status === 'draft').length;
     const off = data.officers.filter((o) => o.status === 'draft').length;
@@ -136,6 +142,10 @@ const AdminRwDashboard = () => {
   };
 
   const handleInspectRt = (rtId: string, rtCode: string) => {
+    if (session?.authProvider === 'supabase' && session.role === 'rw_admin') {
+      navigate(`/admin/rt/${rtId}`);
+      return;
+    }
     if (loginAsRt(rtId, `Admin RW (Pantau ${rtCode})`)) {
       navigate(`/admin/rt/${rtId}`);
     }
