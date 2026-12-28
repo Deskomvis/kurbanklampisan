@@ -7,7 +7,6 @@ import {
   ExternalLink,
   ShieldCheck,
   Database,
-  ArrowLeftRight,
   LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -132,66 +131,15 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         })}
       </nav>
 
-      {/* Public links & actions */}
-      <div className="px-3 py-4 border-t border-white/10 space-y-1.5">
-        <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">
-          Halaman Publik
-        </p>
-        <Link
-          to="/layanan"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-colors"
+      <div className="px-3 py-4 border-t border-white/10">
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-200 hover:text-white hover:bg-rose-600/30 transition-colors w-full text-left"
         >
-          <span>Layanan Warga</span>
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-        </Link>
-        <Link
-          to="/transparansi"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-colors"
-        >
-          <span>Lihat Transparansi</span>
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-        </Link>
-        <Link
-          to="/pengumuman"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-colors"
-        >
-          <span>Lihat Pengumuman</span>
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-        </Link>
-        <Link
-          to="/kabar-warga"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-colors"
-        >
-          <span>Lihat Kabar Warga</span>
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-        </Link>
-
-        <div className="pt-2 mt-2 border-t border-white/10 flex flex-col gap-1">
-          <Link
-            to="/admin"
-            onClick={onLogout}
-            className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
-            Ganti Peran / Dashboard
-          </Link>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-200 hover:text-white hover:bg-rose-600/30 transition-colors w-full text-left"
-          >
-            <LogOut className="w-4 h-4" aria-hidden="true" />
-            Keluar
-          </button>
-        </div>
+          <LogOut className="w-4 h-4" aria-hidden="true" />
+          Keluar
+        </button>
       </div>
     </div>
   );
