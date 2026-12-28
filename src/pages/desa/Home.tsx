@@ -31,7 +31,6 @@ import {
   FileText,
   Wallet,
   Shield,
-  ShieldAlert,
   Pin,
   Home as HomeIcon,
 } from 'lucide-react';
@@ -301,13 +300,6 @@ const Home = () => {
       icon: Shield,
       accent: 'bg-sky-50 text-sky-800 border-sky-200/80',
     },
-    {
-      to: '/layanan?tab=sos',
-      title: 'Tombol Darurat (SOS)',
-      desc: 'Kirim laporan darurat cepat ke pengurus RT & RW.',
-      icon: ShieldAlert,
-      accent: 'bg-rose-50 text-rose-700 border-rose-200/80',
-    },
   ];
 
   return (
@@ -409,7 +401,7 @@ const Home = () => {
 
       {/* ── 2. Quick Action Strip (Overlapping Card Grid) ───── */}
       <section aria-label="Akses cepat layanan" className="relative z-10 -mt-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {quickActions.map((qa) => {
             const Icon = qa.icon;
             return (

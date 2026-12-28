@@ -106,7 +106,7 @@ const Pengumuman = () => {
               Pengumuman & Surat Edaran
             </h1>
             <p className="text-emerald-100 text-base md:text-lg max-w-2xl">
-              Pemberitahuan penting pengurus warga, himbauan siskamling, surat keputusan, kontak darurat dusun, serta berkas administrasi kelurahan yang dapat diunduh langsung.
+              Pemberitahuan penting pengurus warga, himbauan siskamling, surat keputusan, serta berkas administrasi kelurahan yang dapat diunduh langsung.
             </p>
           </div>
         </div>

@@ -3,13 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import {
   FileText,
   Receipt,
-  ShieldAlert,
   UserPlus,
   Download,
   CheckCircle2,
   Search,
   Send,
-  AlertTriangle,
   FolderOpen,
   Shield,
   Package,
@@ -22,7 +20,7 @@ import {
   PublicForumTab,
 } from '@/components/desa/LayananPhase2Tabs';
 import { useRwPortal } from '@/contexts/RwPortalContext';
-import { DuesBill, LetterType, SosCategory } from '@/types/rwPortal';
+import { DuesBill, LetterType } from '@/types/rwPortal';
 import { formatRupiah, formatTanggalPendek, getScopeLabel } from '@/lib/rwFormat';
 import { downloadOfficialLetterPdf } from '@/lib/letterPdf';
 import { Button } from '@/components/ui/button';
@@ -56,17 +54,9 @@ const LETTER_TYPES: LetterType[] = [
   'Surat Pengantar Lainnya',
 ];
 
-const SOS_CATEGORIES: SosCategory[] = [
-  'Keamanan',
-  'Medis / Kesehatan',
-  'Kebakaran',
-  'Bencana Alam',
-  'Lainnya',
-];
+type TabKey = 'surat' | 'iuran' | 'daftar' | 'arsip' | 'ronda' | 'inventaris' | 'forum';
 
-type TabKey = 'surat' | 'iuran' | 'sos' | 'daftar' | 'arsip' | 'ronda' | 'inventaris' | 'forum';
-
-const VALID_TABS: TabKey[] = ['surat', 'iuran', 'sos', 'daftar', 'arsip', 'ronda', 'inventaris', 'forum'];
+const VALID_TABS: TabKey[] = ['surat', 'iuran', 'daftar', 'arsip', 'ronda', 'inventaris', 'forum'];
 
 const LayananWarga = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -77,7 +67,6 @@ const LayananWarga = () => {
     data,
     submitLetterRequest,
     markDuesStatus,
-    triggerSos,
     addResident,
   } = useRwPortal();
   const { toast } = useToast();
@@ -168,37 +157,6 @@ const LayananWarga = () => {
     });
   };
 
-  // --- SOS state ---
-  const [sosOpen, setSosOpen] = useState(false);
-  const [sosForm, setSosForm] = useState({
-    rtId: data.rtUnits[0]?.id || 'rt-01',
-    reporterName: '',
-    reporterPhone: '',
-    category: 'Keamanan' as SosCategory,
-    location: '',
-    notes: '',
-  });
-  const [sosSent, setSosSent] = useState(false);
-
-  const handleSendSos = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sosForm.reporterName.trim() || !sosForm.location.trim()) return;
-    triggerSos({
-      rtId: sosForm.rtId,
-      reporterName: sosForm.reporterName.trim(),
-      reporterPhone: sosForm.reporterPhone.trim(),
-      category: sosForm.category,
-      location: sosForm.location.trim(),
-      notes: sosForm.notes.trim(),
-    });
-    setSosOpen(false);
-    setSosSent(true);
-    toast({
-      title: 'Sinyal SOS terkirim!',
-      description: 'Pengurus RT & RW langsung menerima laporan darurat di dashboard.',
-    });
-  };
-
   // --- Daftar Warga via Link Undangan ---
   const [inviteCode, setInviteCode] = useState(inviteParam);
   const matchedInvite = useMemo(
@@ -266,7 +224,7 @@ const LayananWarga = () => {
               Layanan Warga Online
             </h1>
             <p className="text-emerald-100 text-base md:text-lg mt-3 max-w-2xl">
-              Ajukan surat pengantar berjenjang (RT &rarr; RW), cek &amp; konfirmasi iuran, daftar warga lewat link undangan, serta tombol darurat (SOS) ke pengurus.
+              Ajukan surat pengantar berjenjang (RT &rarr; RW), cek &amp; konfirmasi iuran, serta daftar warga lewat link undangan.
             </p>
           </div>
         </div>
@@ -278,7 +236,6 @@ const LayananWarga = () => {
           {[
             { id: 'surat' as TabKey, label: 'Surat Digital', icon: FileText },
             { id: 'iuran' as TabKey, label: 'Cek & Bayar Iuran', icon: Receipt },
-            { id: 'sos' as TabKey, label: 'Tombol Darurat (SOS)', icon: ShieldAlert },
             { id: 'daftar' as TabKey, label: 'Daftar Warga', icon: UserPlus },
             { id: 'arsip' as TabKey, label: 'Arsip Dokumen', icon: FolderOpen },
             { id: 'ronda' as TabKey, label: 'Jadwal Ronda', icon: Shield },
@@ -292,13 +249,7 @@ const LayananWarga = () => {
                 key={t.id}
                 type="button"
                 onClick={() => changeTab(t.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all min-h-[44px] ${
-                  active
-                    ? t.id === 'sos'
-                      ? 'bg-red-600 text-white shadow-sm'
-                      : 'bg-emerald-800 text-white shadow-sm'
-                    : 'text-stone-700 hover:bg-stone-100'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all min-h-[44px] ${active ? 'bg-emerald-800 text-white shadow-sm' : 'text-stone-700 hover:bg-stone-100'}`}
               >
                 <Icon className="w-4 h-4" />
                 {t.label}
@@ -509,40 +460,6 @@ const LayananWarga = () => {
           </div>
         )}
 
-        {/* TAB: SOS */}
-        {tab === 'sos' && (
-          <div className="grid lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-8 lg:col-start-3 bg-red-50 border-2 border-red-200 rounded-3xl p-8 text-center space-y-5">
-              <div className="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center mx-auto shadow-lg">
-                <ShieldAlert className="w-9 h-9" />
-              </div>
-              <div>
-                <h2 className="text-3xl font-extrabold text-red-900">Tombol Darurat (SOS)</h2>
-                <p className="text-sm text-red-800/90 mt-2 max-w-md mx-auto leading-relaxed">
-                  Gunakan untuk kondisi mendesak (keamanan, medis, kebakaran, bencana). Laporan langsung masuk ke panel pengurus RT &amp; RW 10.
-                </p>
-              </div>
-              {sosSent && (
-                <div className="bg-white border border-emerald-200 rounded-2xl p-4 text-sm text-emerald-900 font-semibold flex items-center justify-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                  Sinyal darurat telah terkirim ke pengurus!
-                </div>
-              )}
-              <Button
-                onClick={() => setSosOpen(true)}
-                className="w-full max-w-xs h-16 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xl font-extrabold shadow-xl gap-2"
-              >
-                <AlertTriangle className="w-6 h-6" />
-                KIRIM SINYAL SOS
-              </Button>
-              <p className="text-xs text-red-700/80">
-                Akan muncul dialog konfirmasi singkat agar tidak terpencet tidak sengaja.
-              </p>
-            </div>
-
-          </div>
-        )}
-
         {/* TAB: DAFTAR WARGA VIA UNDANGAN */}
         {tab === 'daftar' && (
           <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-stone-200 p-6 md:p-8 shadow-xs space-y-5">
@@ -659,63 +576,6 @@ const LayananWarga = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Konfirmasi SOS */}
-      <Dialog open={sosOpen} onOpenChange={setSosOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-red-700 flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5" /> Konfirmasi Laporan Darurat
-            </DialogTitle>
-            <DialogDescription>
-              Isi lokasi singkat agar pengurus RT &amp; RW dapat segera merespons.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSendSos} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="sos-rt">Unit RT</Label>
-                <Select value={sosForm.rtId} onValueChange={(v) => setSosForm((p) => ({ ...p, rtId: v }))}>
-                  <SelectTrigger id="sos-rt" className="mt-1 rounded-xl"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {data.rtUnits.map((rt) => <SelectItem key={rt.id} value={rt.id}>{rt.code}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="sos-cat">Kategori</Label>
-                <Select value={sosForm.category} onValueChange={(v) => setSosForm((p) => ({ ...p, category: v as SosCategory }))}>
-                  <SelectTrigger id="sos-cat" className="mt-1 rounded-xl"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {SOS_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="sos-name">Nama Pelapor</Label>
-              <Input id="sos-name" value={sosForm.reporterName} onChange={(e) => setSosForm((p) => ({ ...p, reporterName: e.target.value }))} className="mt-1 rounded-xl" required />
-            </div>
-            <div>
-              <Label htmlFor="sos-phone">No. HP Aktif</Label>
-              <Input id="sos-phone" value={sosForm.reporterPhone} onChange={(e) => setSosForm((p) => ({ ...p, reporterPhone: e.target.value }))} className="mt-1 rounded-xl" />
-            </div>
-            <div>
-              <Label htmlFor="sos-loc">Lokasi Kejadian</Label>
-              <Input id="sos-loc" placeholder="Contoh: Dekat Masjid Istiqomah RT 01" value={sosForm.location} onChange={(e) => setSosForm((p) => ({ ...p, location: e.target.value }))} className="mt-1 rounded-xl" required />
-            </div>
-            <div>
-              <Label htmlFor="sos-notes">Keterangan Singkat</Label>
-              <Textarea id="sos-notes" rows={2} value={sosForm.notes} onChange={(e) => setSosForm((p) => ({ ...p, notes: e.target.value }))} className="mt-1 rounded-xl" />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setSosOpen(false)} className="rounded-xl">Batal</Button>
-              <Button type="submit" className="bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold">
-                Kirim Darurat Sekarang
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
