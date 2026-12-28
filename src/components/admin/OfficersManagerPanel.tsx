@@ -161,9 +161,6 @@ export const OfficersManagerPanel: React.FC<OfficersManagerPanelProps> = ({
           <h2 className="text-xl font-extrabold text-stone-900">
             {mode === 'rw' ? 'Struktur Kepengurusan RW & RT' : 'Struktur Kepengurusan RT'}
           </h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Kelola susunan jabatan, kontak pengurus, dan masa bakti. Data terbit tampil di halaman Transparansi.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           {mode === 'rw' && (
@@ -301,7 +298,7 @@ export const OfficersManagerPanel: React.FC<OfficersManagerPanelProps> = ({
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Pengurus' : 'Tambah Pengurus'}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Lengkapi jabatan dan kontak pengurus yang akan ditampilkan.
             </DialogDescription>
           </DialogHeader>

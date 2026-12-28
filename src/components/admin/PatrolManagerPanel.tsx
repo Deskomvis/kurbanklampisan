@@ -137,9 +137,6 @@ export const PatrolManagerPanel: React.FC<PatrolManagerPanelProps> = ({ mode, fi
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-stone-900">Jadwal Ronda &amp; Absensi Kehadiran</h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Klik nama petugas untuk menandai kehadiran piket ronda malam secara cepat.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           {mode === 'rw' && (
@@ -237,7 +234,7 @@ export const PatrolManagerPanel: React.FC<PatrolManagerPanelProps> = ({ mode, fi
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Jadwal Ronda' : 'Tambah Jadwal Ronda'}</DialogTitle>
-            <DialogDescription>Masukkan nama petugas ronda satu per baris.</DialogDescription>
+            <DialogDescription className="sr-only">Masukkan nama petugas ronda satu per baris.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">

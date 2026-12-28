@@ -166,9 +166,6 @@ export const InventoryManagerPanel: React.FC<InventoryManagerPanelProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-extrabold text-stone-900">Inventaris Aset RW &amp; RT</h2>
-            <p className="text-sm text-stone-600 mt-0.5">
-              Pantau stok kursi, tenda, terpal, dan sound system beserta status peminjaman warga.
-            </p>
           </div>
           <Button onClick={openCreate} className="bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl gap-1.5 shrink-0">
             <Plus className="w-4 h-4" />
@@ -310,7 +307,7 @@ export const InventoryManagerPanel: React.FC<InventoryManagerPanelProps> = ({
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Aset' : 'Tambah Aset Inventaris'}</DialogTitle>
-            <DialogDescription>Masukkan jumlah total dan kondisi fisik aset.</DialogDescription>
+            <DialogDescription className="sr-only">Masukkan jumlah total dan kondisi fisik aset.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">

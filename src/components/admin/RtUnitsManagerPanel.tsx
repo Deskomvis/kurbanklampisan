@@ -147,9 +147,6 @@ export const RtUnitsManagerPanel: React.FC<RtUnitsManagerPanelProps> = ({
         >
           <div>
             <h2 className="text-lg font-extrabold text-stone-900">Profil Induk RW 10</h2>
-            <p className="text-sm text-stone-500">
-              Informasi umum yang ditampilkan pada portal transparansi RW.
-            </p>
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
@@ -194,11 +191,6 @@ export const RtUnitsManagerPanel: React.FC<RtUnitsManagerPanelProps> = ({
           <h2 className="text-xl font-extrabold text-stone-900">
             {mode === 'rw' ? 'Daftar Unit RT di Bawah RW 10' : 'Profil & Rekap Warga RT'}
           </h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            {mode === 'rw'
-              ? 'Kelola data dasar setiap RT (Ketua RT, jumlah KK, jumlah warga). Anda bisa menambah RT baru kapan saja.'
-              : 'Perbarui informasi dasar RT, kontak Ketua RT, serta jumlah KK dan warga terkini.'}
-          </p>
         </div>
         {mode === 'rw' && (
           <Button
@@ -305,7 +297,7 @@ export const RtUnitsManagerPanel: React.FC<RtUnitsManagerPanelProps> = ({
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? `Edit ${editing.code}` : 'Tambah Unit RT Baru'}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Data KK dan warga digunakan untuk statistik gabungan lintas RT pada panel RW.
             </DialogDescription>
           </DialogHeader>

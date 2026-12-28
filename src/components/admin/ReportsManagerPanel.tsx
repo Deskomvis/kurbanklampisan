@@ -84,9 +84,6 @@ export const ReportsManagerPanel: React.FC<ReportsManagerPanelProps> = ({ mode, 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-stone-900">Forum &amp; Pengaduan Warga</h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Tindak lanjuti laporan lingkungan, usulan program, dan diskusi warga.
-          </p>
         </div>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'all' | ReportStatus)}>
           <SelectTrigger className="w-40 rounded-xl bg-white"><SelectValue /></SelectTrigger>
@@ -164,7 +161,7 @@ export const ReportsManagerPanel: React.FC<ReportsManagerPanelProps> = ({ mode, 
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Tanggapi Laporan Warga</DialogTitle>
-            <DialogDescription>{target?.title}</DialogDescription>
+            <DialogDescription className="sr-only">{target?.title}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmitReply} className="space-y-4">
             <div>

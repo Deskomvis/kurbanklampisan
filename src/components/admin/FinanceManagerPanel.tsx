@@ -246,9 +246,6 @@ export const FinanceManagerPanel: React.FC<FinanceManagerPanelProps> = ({
           <h2 className="text-xl font-extrabold text-stone-900">
             {mode === 'rw' ? 'Transparansi Keuangan Gabungan RW & RT' : 'Transparansi Kas RT'}
           </h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Catat pemasukan dan pengeluaran. Hanya data berstatus <strong>Terbit</strong> yang tampil ke warga.
-          </p>
         </div>
         <Button
           onClick={openCreate}
@@ -299,9 +296,6 @@ export const FinanceManagerPanel: React.FC<FinanceManagerPanelProps> = ({
           <h3 className="text-base font-extrabold text-stone-900 mb-1">
             {mode === 'rw' ? 'Perbandingan Keuangan Terbit per Unit' : 'Arus Kas Bulanan Terbit'}
           </h3>
-          <p className="text-xs text-stone-500 mb-4">
-            Menampilkan data yang sudah diterbitkan untuk warga.
-          </p>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 8, right: 16, left: 8, bottom: 4 }}>
@@ -480,7 +474,7 @@ export const FinanceManagerPanel: React.FC<FinanceManagerPanelProps> = ({
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Transaksi Kas' : 'Tambah Transaksi Kas'}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Pilih status <strong>Terbit</strong> agar warga dapat langsung melihat di halaman Transparansi.
             </DialogDescription>
           </DialogHeader>

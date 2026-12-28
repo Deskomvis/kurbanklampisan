@@ -188,9 +188,6 @@ export const ActivitiesManagerPanel: React.FC<ActivitiesManagerPanelProps> = ({
           <h2 className="text-xl font-extrabold text-stone-900">
             {mode === 'rw' ? 'Aktivitas & Kabar Warga (RW & RT)' : 'Aktivitas Warga RT'}
           </h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Terbitkan berita kegiatan, kerja bakti, pembangunan, atau agenda. Data terbit langsung muncul di halaman <strong>Kabar Warga</strong>.
-          </p>
         </div>
         <Button
           onClick={openCreate}
@@ -359,7 +356,7 @@ export const ActivitiesManagerPanel: React.FC<ActivitiesManagerPanelProps> = ({
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Aktivitas Warga' : 'Tambah Aktivitas Warga'}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Dokumentasi kegiatan yang diterbitkan akan langsung tampil di halaman Kabar Warga.
             </DialogDescription>
           </DialogHeader>

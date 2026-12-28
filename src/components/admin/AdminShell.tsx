@@ -6,7 +6,6 @@ import {
   X,
   ExternalLink,
   ShieldCheck,
-  Database,
   LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -25,7 +24,6 @@ interface AdminShellProps {
   subtitle: string;
   displayName: string;
   accentVariant: 'rw' | 'rt';
-  dataSource?: 'local' | 'supabase';
   navItems: AdminNavItem[];
   activeTab: string;
   onTabChange: (tabId: string) => void;
@@ -39,7 +37,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   subtitle,
   displayName,
   accentVariant,
-  dataSource = 'local',
   navItems,
   activeTab,
   onTabChange,
@@ -215,37 +212,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             </Link>
           </div>
         </header>
-
-        {/* Storage mode notice */}
-        <div
-          className={cn(
-            'border-b px-4 md:px-8 py-2 flex items-start sm:items-center gap-2 text-xs',
-            dataSource === 'supabase'
-              ? 'bg-emerald-50 border-emerald-200/80 text-emerald-950'
-              : 'bg-amber-50 border-amber-200/80 text-amber-900',
-          )}
-        >
-          <Database
-            className={cn(
-              'w-4 h-4 shrink-0 mt-0.5 sm:mt-0',
-              dataSource === 'supabase' ? 'text-emerald-700' : 'text-amber-700',
-            )}
-            aria-hidden="true"
-          />
-          {dataSource === 'supabase' ? (
-            <p>
-              <strong>Terhubung ke Supabase Auth (Live)</strong> — akses role &amp; isolasi RT dijaga oleh Row Level Security.
-            </p>
-          ) : (
-            <p>
-              <strong>Mode penyimpanan lokal (browser)</strong> — perubahan langsung tampil di halaman publik browser ini. Skema Supabase + RLS multi-RT sudah siap di{' '}
-              <code className="bg-amber-100 px-1 py-0.5 rounded font-mono text-[11px]">
-                supabase/migrations/20261228_rw_portal.sql
-              </code>{' '}
-              untuk diaktifkan saat produksi.
-            </p>
-          )}
-        </div>
 
         {/* Content */}
         <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">{children}</main>

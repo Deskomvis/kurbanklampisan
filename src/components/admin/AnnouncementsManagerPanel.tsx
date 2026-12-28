@@ -193,11 +193,6 @@ export const AnnouncementsManagerPanel: React.FC<AnnouncementsManagerPanelProps>
           <h2 className="text-xl font-extrabold text-stone-900">
             {mode === 'rw' ? 'Pengumuman & Surat Edaran RW / RT' : 'Pengumuman RT'}
           </h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            {mode === 'rw'
-              ? 'Kirim pengumuman ke semua RT sekaligus atau ke RT tertentu saja. Sematkan (pin) pengumuman paling penting.'
-              : 'Buat pengumuman khusus untuk warga RT ini. Data terbit langsung muncul di halaman Pengumuman.'}
-          </p>
         </div>
         <Button
           onClick={openCreate}
@@ -353,7 +348,7 @@ export const AnnouncementsManagerPanel: React.FC<AnnouncementsManagerPanelProps>
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Pengumuman' : 'Buat Pengumuman Baru'}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Pengumuman berstatus Terbit akan langsung muncul di papan Pengumuman warga.
             </DialogDescription>
           </DialogHeader>
@@ -488,9 +483,6 @@ export const AnnouncementsManagerPanel: React.FC<AnnouncementsManagerPanelProps>
             <div className="flex items-center justify-between rounded-xl border border-stone-200 p-3 bg-stone-50">
               <div>
                 <p className="text-sm font-bold text-stone-800">Sematkan di paling atas</p>
-                <p className="text-xs text-stone-500">
-                  Pengumuman yang disematkan muncul sebagai peringatan utama di halaman Pengumuman.
-                </p>
               </div>
               <Switch
                 checked={form.pinned}

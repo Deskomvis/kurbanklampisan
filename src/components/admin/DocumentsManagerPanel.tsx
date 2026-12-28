@@ -167,9 +167,6 @@ export const DocumentsManagerPanel: React.FC<DocumentsManagerPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-stone-900">Arsip Dokumen &amp; Notulen</h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Simpan surat masuk/keluar, notulen rapat, SK, dan laporan dengan pencarian cepat.
-          </p>
         </div>
         <Button onClick={openCreate} className="bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl gap-1.5 shrink-0">
           <Plus className="w-4 h-4" />
@@ -283,7 +280,7 @@ export const DocumentsManagerPanel: React.FC<DocumentsManagerPanelProps> = ({
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Arsip Dokumen' : 'Tambah Dokumen Arsip'}</DialogTitle>
-            <DialogDescription>Catat nomor surat, tanggal, ringkasan isi, dan tautan PDF bila ada.</DialogDescription>
+            <DialogDescription className="sr-only">Catat nomor surat, tanggal, ringkasan isi, dan tautan PDF bila ada.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-3">

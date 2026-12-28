@@ -220,7 +220,6 @@ const AdminRwDashboard = () => {
       subtitle={`Periode ${data.rwPeriod} · ${data.rtUnits.length} RT`}
       displayName={session?.displayName || 'Pengurus RW 10'}
       accentVariant="rw"
-      dataSource={dataSource}
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={setActiveTab}
@@ -252,9 +251,6 @@ const AdminRwDashboard = () => {
                 <h2 className="text-2xl md:text-3xl font-extrabold mt-1">
                   Ringkasan {data.rwName}
                 </h2>
-                <p className="text-emerald-100/90 text-sm mt-1 max-w-2xl">
-                  Pantau kontribusi publikasi dari seluruh RT, keuangan gabungan, struktur kepengurusan, serta siarkan pengumuman resmi ke warga.
-                </p>
               </div>
               <div className="flex flex-wrap gap-2 shrink-0">
                 <Button
@@ -320,9 +316,6 @@ const AdminRwDashboard = () => {
               <h3 className="text-lg font-extrabold text-stone-900">
                 Rekap Kas Terbit per Unit (RW &amp; RT)
               </h3>
-              <p className="text-xs text-stone-500 mb-4">
-                Perbandingan pemasukan dan pengeluaran yang telah dipublikasikan ke warga.
-              </p>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={unitComparisonData} margin={{ top: 8, right: 16, left: 8, bottom: 4 }}>
@@ -441,9 +434,6 @@ const AdminRwDashboard = () => {
         <div className="max-w-3xl space-y-6">
           <div>
             <h2 className="text-xl font-extrabold text-stone-900">Cadangan &amp; Sinkronisasi Data</h2>
-            <p className="text-sm text-stone-600 mt-0.5">
-              Ekspor seluruh data RW &amp; RT ke file JSON, atau sinkronkan data awal ke database Supabase live.
-            </p>
           </div>
 
           <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -452,11 +442,6 @@ const AdminRwDashboard = () => {
                 <CloudUpload className="w-5 h-5" />
                 <span>Sinkronisasi Database Supabase</span>
               </div>
-              <p className="text-sm text-emerald-950/80">
-                {dataSource === 'supabase'
-                  ? 'Anda sedang terhubung ke Supabase live. Gunakan tombol ini hanya sekali untuk mengisi data contoh awal jika tabel masih kosong.'
-                  : 'Login di halaman /admin sebagai Admin RW untuk mengaktifkan sinkronisasi & seed data ke Supabase live.'}
-              </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
               {dataSource === 'supabase' && (
@@ -487,9 +472,6 @@ const AdminRwDashboard = () => {
             <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs space-y-3">
               <Download className="w-7 h-7 text-emerald-800" />
               <h3 className="font-extrabold text-stone-900 text-lg">Ekspor Data (JSON)</h3>
-              <p className="text-sm text-stone-600">
-                Unduh seluruh data RT, pengurus, keuangan, aktivitas warga, dan pengumuman.
-              </p>
               <Button
                 onClick={handleExport}
                 className="w-full bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl gap-2"
@@ -502,9 +484,6 @@ const AdminRwDashboard = () => {
             <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs space-y-3">
               <Upload className="w-7 h-7 text-emerald-800" />
               <h3 className="font-extrabold text-stone-900 text-lg">Impor Data (JSON)</h3>
-              <p className="text-sm text-stone-600">
-                Pulihkan data dari file cadangan JSON sebelumnya.
-              </p>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -526,9 +505,6 @@ const AdminRwDashboard = () => {
           <div className="bg-white rounded-2xl border border-rose-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-extrabold text-rose-900 text-base">Reset ke Data Contoh Awal</h3>
-              <p className="text-sm text-stone-600 mt-0.5">
-                Mengembalikan seluruh isi portal ke data awal RW 10, RT 01, dan RT 02 Klampisan.
-              </p>
             </div>
             <Button
               variant="outline"

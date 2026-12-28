@@ -141,9 +141,6 @@ export const DuesManagerPanel: React.FC<DuesManagerPanelProps> = ({ mode, fixedR
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-stone-900">Iuran Warga &amp; Pantau Tunggakan</h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Buat tagihan per KK atau massal untuk 1 RT, verifikasi pembayaran QRIS/transfer, dan pantau tunggakan otomatis.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -311,7 +308,7 @@ export const DuesManagerPanel: React.FC<DuesManagerPanelProps> = ({ mode, fixedR
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Tambah Tagihan Iuran</DialogTitle>
-            <DialogDescription>Tambahkan tagihan iuran manual untuk satu keluarga.</DialogDescription>
+            <DialogDescription className="sr-only">Tambahkan tagihan iuran manual untuk satu keluarga.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAdd} className="space-y-4">
             {mode === 'rw' && (
@@ -360,7 +357,7 @@ export const DuesManagerPanel: React.FC<DuesManagerPanelProps> = ({ mode, fixedR
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Generate Tagihan Massal</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Otomatis membuat tagihan untuk seluruh KK terverifikasi di RT yang dipilih (tanpa duplikat).
             </DialogDescription>
           </DialogHeader>

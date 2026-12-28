@@ -108,9 +108,6 @@ export const LettersManagerPanel: React.FC<LettersManagerPanelProps> = ({ mode, 
           <h2 className="text-xl font-extrabold text-stone-900">
             Surat Digital Berjenjang (RT &rarr; RW)
           </h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Warga mengajukan dari web &rarr; disetujui RT &rarr; disahkan RW &amp; terbit nomor surat resmi + PDF bertanda tangan digital.
-          </p>
         </div>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'all' | LetterStatus)}>
           <SelectTrigger className="w-44 rounded-xl bg-white"><SelectValue /></SelectTrigger>
@@ -282,7 +279,7 @@ export const LettersManagerPanel: React.FC<LettersManagerPanelProps> = ({ mode, 
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Tolak Permohonan Surat</DialogTitle>
-            <DialogDescription>Berikan alasan singkat agar warga dapat memperbaiki pengajuan.</DialogDescription>
+            <DialogDescription className="sr-only">Berikan alasan singkat agar warga dapat memperbaiki pengajuan.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleRejectSubmit} className="space-y-4">
             <div>

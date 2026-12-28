@@ -213,9 +213,6 @@ export const ResidentsManagerPanel: React.FC<ResidentsManagerPanelProps> = ({
           <h2 className="text-xl font-extrabold text-stone-900">
             {mode === 'rw' ? 'Data Warga & KK Lintas RT' : 'Data Warga & KK RT'}
           </h2>
-          <p className="text-sm text-stone-600 mt-0.5">
-            Data pribadi warga terpisah per RT dan tidak ditampilkan di halaman publik. Verifikasi pendaftaran baru dari link undangan.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -466,7 +463,7 @@ export const ResidentsManagerPanel: React.FC<ResidentsManagerPanelProps> = ({
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Data Warga' : 'Tambah KK / Warga'}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Simpan data dasar keluarga dengan masking NIK/KK untuk keamanan privasi.
             </DialogDescription>
           </DialogHeader>
@@ -569,7 +566,7 @@ export const ResidentsManagerPanel: React.FC<ResidentsManagerPanelProps> = ({
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Buat Link Undangan Warga</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Warga yang membuka link undangan dapat mendaftar mandiri dan menunggu verifikasi pengurus.
             </DialogDescription>
           </DialogHeader>

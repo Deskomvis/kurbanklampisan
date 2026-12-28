@@ -195,7 +195,6 @@ const AdminRtDashboard = () => {
       subtitle={`Ketua: ${rtUnit.leaderName || '-'} · ${rtUnit.householdsCount} KK`}
       displayName={session?.displayName || `Pengurus ${rtUnit.code}`}
       accentVariant="rt"
-      dataSource={dataSource}
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={setActiveTab}
@@ -221,13 +220,7 @@ const AdminRtDashboard = () => {
           <div className="bg-gradient-to-br from-stone-900 via-stone-800 to-emerald-950 rounded-3xl p-6 md:p-8 text-white shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <p className="text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                  Kontribusi Data {rtUnit.code} &rarr; RW 10 Klampisan
-                </p>
                 <h2 className="text-2xl md:text-3xl font-extrabold mt-1">{rtUnit.name}</h2>
-                <p className="text-stone-300 text-sm mt-1 max-w-2xl">
-                  {rtUnit.description || 'Kelola transparansi kas, struktur kepengurusan, aktivitas warga, dan pengumuman khusus wilayah Anda.'}
-                </p>
               </div>
               <div className="flex flex-wrap gap-2 shrink-0">
                 <Button
@@ -301,9 +294,6 @@ const AdminRtDashboard = () => {
                 <h3 className="text-lg font-extrabold text-stone-900">
                   Kontribusi Data {rtUnit.code}
                 </h3>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  Semua data berstatus <strong>Terbit</strong> otomatis masuk ke rekap gabungan RW 10 dan halaman publik portal.
-                </p>
               </div>
               <div className="space-y-2.5">
                 {[
@@ -361,9 +351,6 @@ const AdminRtDashboard = () => {
                 <h3 className="text-lg font-extrabold text-stone-900">
                   Instruksi &amp; Pengumuman dari RW 10
                 </h3>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  Siaran resmi Pengurus RW 10 untuk semua RT atau khusus {rtUnit.code}.
-                </p>
               </div>
               {rwBroadcasts.length === 0 ? (
                 <p className="text-sm text-stone-500 py-4">Belum ada pengumuman dari RW 10.</p>
