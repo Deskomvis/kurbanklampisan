@@ -2,24 +2,35 @@ import { useState, useEffect, useId } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import {
   Menu, X, Flag, Beef, MapPin, Mail,
-  Newspaper, Store, TrendingUp, Megaphone, ShieldCheck, Wallet, FileText,
+  Newspaper, Store, TrendingUp, Megaphone, ShieldCheck, Wallet, FileText, ChevronDown,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import klampisanLogo from '@/assets/Logo-klampisan-warna.png';
 import klampisanLogoWhite from '@/assets/Logo-klampisan-putih.png';
 import chatWidgetImg from '@/assets/chat-widget.webp';
 
-const navigationItems = [
+const primaryNavItems = [
   { path: '/', label: 'Home', icon: null },
   { path: '/layanan', label: 'Layanan', icon: FileText },
   { path: '/transparansi', label: 'Transparansi', icon: Wallet },
   { path: '/kabar-warga', label: 'Kabar Warga', icon: Newspaper },
-  { path: '/usaha-warga', label: 'Usaha Warga', icon: Store },
-  { path: '/rencana-warga', label: 'Rencana', icon: TrendingUp },
   { path: '/pengumuman', label: 'Pengumuman', icon: Megaphone },
-  { path: '/agustusan', label: 'Agustusan', icon: Flag },
-  { path: '/kurban', label: 'Kurban', icon: Beef },
 ];
+
+const moreNavItems = [
+  { path: '/usaha-warga', label: 'Usaha Warga', desc: 'Direktori UMKM & jasa', icon: Store },
+  { path: '/rencana-warga', label: 'Rencana Warga', desc: 'Agenda & pembangunan', icon: TrendingUp },
+  { path: '/agustusan', label: 'Agustusan', desc: 'HUT Kemerdekaan RI', icon: Flag },
+  { path: '/kurban', label: 'Kurban', desc: 'Panitia & transparansi kurban', icon: Beef },
+];
+
+const allNavItems = [...primaryNavItems, ...moreNavItems];
 
 const WaIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -188,22 +199,24 @@ const VillageLayout = () => {
     ? 'bg-gradient-to-r from-red-950 via-red-900 to-rose-900'
     : 'bg-gradient-to-r from-emerald-900 via-emerald-800 to-green-800';
 
-  // Header background: putih normal, hitam transparan 50% saat scroll
+  // Header background: putih bersih saat di atas, emerald gelap transparan saat scroll
   const headerBg = scrolled
-    ? 'bg-black/50 backdrop-blur-md shadow-md border-white/10'
-    : 'bg-white/50 backdrop-blur-sm border-gray-200/60';
+    ? 'bg-emerald-950/95 backdrop-blur-md shadow-lg border-emerald-900/60'
+    : 'bg-white/95 backdrop-blur-md border-stone-200/80';
 
   const getLinkCls = (isActive: boolean) => cn(
-    'flex items-center gap-1 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all min-h-[44px]',
+    'flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-all min-h-[40px]',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-emerald-400',
     isActive
       ? scrolled
         ? 'bg-white/15 text-white ring-1 ring-white/25'
-        : 'bg-emerald-50 text-emerald-800 border border-emerald-100'
+        : 'bg-emerald-50 text-emerald-900 border border-emerald-200/80'
       : scrolled
         ? 'text-white/90 hover:text-white hover:bg-white/10'
-        : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
+        : 'text-stone-700 hover:text-stone-950 hover:bg-stone-100'
   );
+
+  const isMoreActive = moreNavItems.some((item) => location.pathname.startsWith(item.path));
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 selection:bg-emerald-100 selection:text-emerald-900">
@@ -235,7 +248,7 @@ const VillageLayout = () => {
             <Link
               to="/"
               className={cn(
-                'flex items-center group rounded-lg p-1',
+                'flex items-center shrink-0 group rounded-lg p-1',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-400',
               )}
               aria-label="Dusun Klampisan — kembali ke beranda"
@@ -245,14 +258,14 @@ const VillageLayout = () => {
                 alt="Logo Klampisan"
                 className={cn(
                   'w-auto object-contain transition-all group-hover:opacity-90',
-                  scrolled ? 'h-10 md:h-11' : 'h-12 md:h-14',
+                  scrolled ? 'h-9 md:h-10' : 'h-11 md:h-12',
                 )}
               />
             </Link>
 
             {/* Desktop nav */}
-            <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-0.5 xl:gap-1">
-              {navigationItems.map((item) => {
+            <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-1">
+              {primaryNavItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.path === '/'
                   ? location.pathname === '/'
@@ -269,12 +282,50 @@ const VillageLayout = () => {
                   </Link>
                 );
               })}
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(getLinkCls(isMoreActive), 'cursor-pointer')}
+                  >
+                    Jelajah
+                    <ChevronDown className="w-3.5 h-3.5 opacity-75" aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60 rounded-2xl p-1.5">
+                  {moreNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = location.pathname.startsWith(item.path);
+                    return (
+                      <DropdownMenuItem key={item.path} asChild className="rounded-xl p-0">
+                        <Link
+                          to={item.path}
+                          className={cn(
+                            'flex items-start gap-3 px-3 py-2.5 w-full cursor-pointer',
+                            active ? 'bg-emerald-50 text-emerald-900' : 'text-stone-700',
+                          )}
+                        >
+                          <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-800 shrink-0 mt-0.5">
+                            <Icon className="w-4 h-4" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-sm leading-tight">{item.label}</p>
+                            <p className="text-xs text-stone-500 mt-0.5">{item.desc}</p>
+                          </div>
+                        </Link>
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               <Link
                 to="/admin"
                 className={cn(
-                  'ml-1.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] shrink-0',
+                  'ml-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all min-h-[40px]',
                   scrolled
-                    ? 'bg-white text-emerald-950 hover:bg-emerald-50'
+                    ? 'bg-lime-400 text-emerald-950 hover:bg-lime-300'
                     : 'bg-emerald-800 text-white hover:bg-emerald-900 shadow-xs',
                 )}
               >
@@ -333,7 +384,7 @@ const VillageLayout = () => {
 
           <nav aria-label="Navigasi mobile">
             <ul className="flex flex-col gap-1">
-              {navigationItems.map((item) => {
+              {allNavItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.path === '/'
                   ? location.pathname === '/'
@@ -394,8 +445,8 @@ const VillageLayout = () => {
 
           <nav aria-label="Footer navigasi">
             <h2 className="text-white font-bold mb-4 text-sm uppercase tracking-wider">Navigasi</h2>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-base max-w-[280px]">
-              {navigationItems.map((item) => (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-base max-w-[300px]">
+              {allNavItems.map((item) => (
                 <li key={item.path}>
                   <Link
                     to={item.path}
