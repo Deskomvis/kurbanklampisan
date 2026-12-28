@@ -23,9 +23,13 @@ import { RW_SEED_DATA } from '@/data/rwSeedData';
 import { makeId } from '@/lib/rwFormat';
 import {
   checkRwSupabaseTablesReady,
+  fetchAllRwFromSupabase,
+  getActiveSupabaseSession,
+  rwDb,
   signInRwWithSupabase,
   signOutRwFromSupabase,
 } from '@/lib/rwSupabaseService';
+import { useToast } from '@/hooks/use-toast';
 
 const DATA_STORAGE_KEY = 'klampisan_rw_portal_data_v1';
 const SESSION_STORAGE_KEY = 'klampisan_rw_portal_session_v1';
@@ -85,6 +89,7 @@ interface RwPortalContextType {
   data: RwPortalData;
   session: RwAdminSession | null;
   supabaseTablesReady: boolean;
+  isSyncing: boolean;
   dataSource: DataSourceMode;
 
   loginAsRw: (displayName?: string) => void;
@@ -92,6 +97,8 @@ interface RwPortalContextType {
   loginWithSupabase: (email: string, password: string) => Promise<{ ok: boolean; session?: RwAdminSession; message?: string }>;
   logout: () => void;
   canManageScope: (scope: ScopeId) => boolean;
+  refreshFromSupabase: () => Promise<void>;
+  seedSupabaseFromInitial: () => Promise<{ ok: boolean; message: string }>;
 
   // RW Profile
   updateRwProfile: (patch: Partial<Pick<RwPortalData, 'rwName' | 'rwPeriod' | 'rwDescription'>>) => void;
@@ -127,7 +134,7 @@ interface RwPortalContextType {
   toggleAnnouncementStatus: (id: string, status: PublishStatus) => void;
   toggleAnnouncementPin: (id: string) => void;
 
-  // Residents (Data Warga & KK)
+  // Residents
   addResident: (input: Omit<ResidentRecord, 'id' | 'updatedAt'>, inviteCode?: string) => void;
   updateResident: (id: string, patch: Partial<Omit<ResidentRecord, 'id'>>) => void;
   deleteResident: (id: string) => void;
@@ -138,14 +145,14 @@ interface RwPortalContextType {
   toggleInviteLink: (id: string, active: boolean) => void;
   deleteInviteLink: (id: string) => void;
 
-  // Dues & Arrears (Iuran & Tunggakan)
+  // Dues & Arrears
   addDuesBill: (input: Omit<DuesBill, 'id' | 'updatedAt'>) => void;
   generateDuesForRt: (rtId: string, title: string, period: string, amount: number, dueDate: string) => number;
   updateDuesBill: (id: string, patch: Partial<Omit<DuesBill, 'id'>>) => void;
   deleteDuesBill: (id: string) => void;
   markDuesStatus: (id: string, status: DuesStatus, method?: DuesBill['paymentMethod'], note?: string) => void;
 
-  // Digital Letters (Surat Digital Berjenjang RT -> RW)
+  // Digital Letters
   submitLetterRequest: (input: Omit<DigitalLetter, 'id' | 'letterNumber' | 'status' | 'verificationCode' | 'createdAt' | 'updatedAt'>) => DigitalLetter;
   approveLetterByRt: (id: string, approverName: string) => void;
   approveLetterByRw: (id: string, approverName: string) => void;
@@ -172,27 +179,104 @@ export const useRwPortal = () => {
 };
 
 export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { toast } = useToast();
   const [data, setData] = useState<RwPortalData>(loadInitialData);
   const [session, setSession] = useState<RwAdminSession | null>(loadInitialSession);
   const [supabaseTablesReady, setSupabaseTablesReady] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
 
+  const isLiveSupabaseAdmin = session?.authProvider === 'supabase' && supabaseTablesReady;
+  const dataSource: DataSourceMode = isLiveSupabaseAdmin ? 'supabase' : 'local';
+
+  const reportDbError = useCallback(
+    (action: string, error: { message: string } | null) => {
+      if (!error) return;
+      toast({
+        title: `Gagal sinkron ke Supabase (${action})`,
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+    [toast],
+  );
+
+  const refreshFromSupabase = useCallback(async (forceIncludePrivate?: boolean) => {
+    setIsSyncing(true);
+    try {
+      const includePrivate =
+        forceIncludePrivate !== undefined
+          ? forceIncludePrivate
+          : session?.authProvider === 'supabase';
+      const remote = await fetchAllRwFromSupabase(includePrivate);
+      if (!remote) return;
+
+      // Always keep UI populated: for Supabase admins always reflect live rows;
+      // for public visitors switch to live rows as soon as Supabase has published content.
+      if (includePrivate || remote.hasPublishedContent) {
+        setData((prev) => ({
+          ...prev,
+          rtUnits: remote.rtUnits.length > 0 ? remote.rtUnits : prev.rtUnits,
+          officers: remote.officers,
+          finances: remote.finances,
+          activities: remote.activities,
+          announcements: remote.announcements,
+          inviteLinks: remote.inviteLinks.length > 0 ? remote.inviteLinks : prev.inviteLinks,
+          ...(includePrivate
+            ? {
+                residents: remote.residents,
+                duesBills: remote.duesBills,
+                letters: remote.letters,
+                sosAlerts: remote.sosAlerts,
+              }
+            : {}),
+          lastUpdatedAt: new Date().toISOString(),
+        }));
+      } else if (remote.inviteLinks.length > 0 || remote.rtUnits.length > 0) {
+        setData((prev) => ({
+          ...prev,
+          rtUnits: remote.rtUnits.length > 0 ? remote.rtUnits : prev.rtUnits,
+          inviteLinks: remote.inviteLinks.length > 0 ? remote.inviteLinks : prev.inviteLinks,
+        }));
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [session?.authProvider]);
+
+  // Initial check: Supabase table readiness + restore active Auth session + public live fetch
   useEffect(() => {
     let active = true;
-    checkRwSupabaseTablesReady().then((ready) => {
-      if (active) setSupabaseTablesReady(ready);
-    });
+    (async () => {
+      const ready = await checkRwSupabaseTablesReady();
+      if (!active) return;
+      setSupabaseTablesReady(ready);
+      if (!ready) return;
+
+      const restored = await getActiveSupabaseSession();
+      if (!active) return;
+      if (restored) {
+        setSession(restored);
+        await refreshFromSupabase(true);
+      } else {
+        await refreshFromSupabase(false);
+      }
+    })();
     return () => {
       active = false;
     };
+    // Run once on mount to avoid re-fetching when setSession updates authProvider
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Persist local mirror (used in local mode & as offline cache)
   useEffect(() => {
+    if (isLiveSupabaseAdmin) return;
     try {
       localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(data));
     } catch {
       // Ignore quota errors
     }
-  }, [data]);
+  }, [data, isLiveSupabaseAdmin]);
 
   useEffect(() => {
     try {
@@ -205,10 +289,7 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   const mutateData = useCallback((updater: (prev: RwPortalData) => RwPortalData) => {
     const now = new Date().toISOString();
-    setData((prev) => ({
-      ...updater(prev),
-      lastUpdatedAt: now,
-    }));
+    setData((prev) => ({ ...updater(prev), lastUpdatedAt: now }));
   }, []);
 
   const loginAsRw = useCallback((displayName = 'Pengurus RW 10') => {
@@ -241,15 +322,18 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
     const res = await signInRwWithSupabase(email, password);
     if (res.ok && res.session) {
       setSession(res.session);
+      setSupabaseTablesReady(true);
+      await refreshFromSupabase(true);
     }
     return res;
-  }, []);
+  }, [refreshFromSupabase]);
 
   const logout = useCallback(() => {
     if (session?.authProvider === 'supabase') {
       void signOutRwFromSupabase();
     }
     setSession(null);
+    setData(loadInitialData());
   }, [session?.authProvider]);
 
   const canManageScope = useCallback(
@@ -260,6 +344,17 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
     },
     [session],
   );
+
+  const seedSupabaseFromInitial = useCallback(async () => {
+    if (!isLiveSupabaseAdmin || session?.role !== 'rw_admin') {
+      return { ok: false, message: 'Login sebagai Admin RW via Supabase Auth terlebih dahulu.' };
+    }
+    setIsSyncing(true);
+    const res = await rwDb.seedAllToSupabase(RW_SEED_DATA);
+    setIsSyncing(false);
+    if (res.ok) await refreshFromSupabase(true);
+    return res;
+  }, [isLiveSupabaseAdmin, session?.role, refreshFromSupabase]);
 
   // RW Profile
   const updateRwProfile = useCallback(
@@ -272,54 +367,65 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   // RT Units
   const addRtUnit = useCallback(
     (input: Omit<RtUnit, 'id' | 'updatedAt'>): RtUnit => {
-      const slug = input.code
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const unit: RtUnit = {
+      const slug = input.code.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const baseId = slug || makeId('rt');
+      const exists = data.rtUnits.some((rt) => rt.id === baseId);
+      const safeUnit: RtUnit = {
         ...input,
-        id: slug || makeId('rt'),
+        id: exists ? makeId('rt') : baseId,
         updatedAt: new Date().toISOString(),
       };
-      mutateData((prev) => {
-        const exists = prev.rtUnits.some((rt) => rt.id === unit.id);
-        const safeUnit = exists ? { ...unit, id: makeId('rt') } : unit;
-        return {
-          ...prev,
-          rtUnits: [...prev.rtUnits, safeUnit],
-        };
-      });
-      return unit;
+      mutateData((prev) => ({ ...prev, rtUnits: [...prev.rtUnits, safeUnit] }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.upsertUnit(safeUnit).then((err) => reportDbError('tambah RT', err));
+      }
+      return safeUnit;
     },
-    [mutateData],
+    [data.rtUnits, mutateData, isLiveSupabaseAdmin, reportDbError],
   );
 
   const updateRtUnit = useCallback(
     (id: string, patch: Partial<Omit<RtUnit, 'id'>>) => {
       const now = new Date().toISOString();
+      const current = data.rtUnits.find((rt) => rt.id === id);
+      const updated = current ? { ...current, ...patch, updatedAt: now } : null;
       mutateData((prev) => ({
         ...prev,
         rtUnits: prev.rtUnits.map((rt) => (rt.id === id ? { ...rt, ...patch, updatedAt: now } : rt)),
       }));
+      if (isLiveSupabaseAdmin && updated) {
+        void rwDb.upsertUnit(updated).then((err) => reportDbError('update RT', err));
+      }
     },
-    [mutateData],
+    [data.rtUnits, mutateData, isLiveSupabaseAdmin, reportDbError],
   );
 
   const deleteRtUnit = useCallback(
     (id: string) => {
       mutateData((prev) => ({ ...prev, rtUnits: prev.rtUnits.filter((rt) => rt.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteUnit(id).then((err) => reportDbError('hapus RT', err));
+      }
     },
-    [mutateData],
+    [mutateData, isLiveSupabaseAdmin, reportDbError],
   );
 
   // Officers
   const addOfficer = useCallback(
     (input: Omit<OfficerMember, 'id' | 'updatedAt'>) => {
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertOfficer(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah pengurus', error);
+          if (row) mutateData((prev) => ({ ...prev, officers: [...prev.officers, row] }));
+        });
+        return;
+      }
       const entry: OfficerMember = { ...input, id: makeId('off'), updatedAt: new Date().toISOString() };
       mutateData((prev) => ({ ...prev, officers: [...prev.officers, entry] }));
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const updateOfficer = useCallback(
     (id: string, patch: Partial<Omit<OfficerMember, 'id'>>) => {
       const now = new Date().toISOString();
@@ -327,12 +433,21 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         ...prev,
         officers: prev.officers.map((o) => (o.id === id ? { ...o, ...patch, updatedAt: now } : o)),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateOfficer(id, patch).then((err) => reportDbError('update pengurus', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteOfficer = useCallback(
-    (id: string) => mutateData((prev) => ({ ...prev, officers: prev.officers.filter((o) => o.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, officers: prev.officers.filter((o) => o.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteOfficer(id).then((err) => reportDbError('hapus pengurus', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
   const toggleOfficerStatus = useCallback(
     (id: string, status: PublishStatus) => updateOfficer(id, { status }),
@@ -342,11 +457,19 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   // Finances
   const addFinance = useCallback(
     (input: Omit<FinanceEntry, 'id' | 'updatedAt'>) => {
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertFinance(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah transaksi', error);
+          if (row) mutateData((prev) => ({ ...prev, finances: [row, ...prev.finances] }));
+        });
+        return;
+      }
       const entry: FinanceEntry = { ...input, id: makeId('fin'), updatedAt: new Date().toISOString() };
       mutateData((prev) => ({ ...prev, finances: [entry, ...prev.finances] }));
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const updateFinance = useCallback(
     (id: string, patch: Partial<Omit<FinanceEntry, 'id'>>) => {
       const now = new Date().toISOString();
@@ -354,12 +477,21 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         ...prev,
         finances: prev.finances.map((f) => (f.id === id ? { ...f, ...patch, updatedAt: now } : f)),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateFinance(id, patch).then((err) => reportDbError('update transaksi', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteFinance = useCallback(
-    (id: string) => mutateData((prev) => ({ ...prev, finances: prev.finances.filter((f) => f.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, finances: prev.finances.filter((f) => f.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteFinance(id).then((err) => reportDbError('hapus transaksi', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
   const toggleFinanceStatus = useCallback(
     (id: string, status: PublishStatus) => updateFinance(id, { status }),
@@ -369,16 +501,19 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   // Activities
   const addActivity = useCallback(
     (input: Omit<CitizenActivity, 'id' | 'likes' | 'updatedAt'>) => {
-      const entry: CitizenActivity = {
-        ...input,
-        id: makeId('act'),
-        likes: 0,
-        updatedAt: new Date().toISOString(),
-      };
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertActivity(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah aktivitas', error);
+          if (row) mutateData((prev) => ({ ...prev, activities: [row, ...prev.activities] }));
+        });
+        return;
+      }
+      const entry: CitizenActivity = { ...input, id: makeId('act'), likes: 0, updatedAt: new Date().toISOString() };
       mutateData((prev) => ({ ...prev, activities: [entry, ...prev.activities] }));
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const updateActivity = useCallback(
     (id: string, patch: Partial<Omit<CitizenActivity, 'id'>>) => {
       const now = new Date().toISOString();
@@ -386,12 +521,21 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         ...prev,
         activities: prev.activities.map((a) => (a.id === id ? { ...a, ...patch, updatedAt: now } : a)),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateActivity(id, patch).then((err) => reportDbError('update aktivitas', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteActivity = useCallback(
-    (id: string) => mutateData((prev) => ({ ...prev, activities: prev.activities.filter((a) => a.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, activities: prev.activities.filter((a) => a.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteActivity(id).then((err) => reportDbError('hapus aktivitas', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
   const toggleActivityStatus = useCallback(
     (id: string, status: PublishStatus) => updateActivity(id, { status }),
@@ -410,11 +554,19 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   // Announcements
   const addAnnouncement = useCallback(
     (input: Omit<RwAnnouncement, 'id' | 'updatedAt'>) => {
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertAnnouncement(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah pengumuman', error);
+          if (row) mutateData((prev) => ({ ...prev, announcements: [row, ...prev.announcements] }));
+        });
+        return;
+      }
       const entry: RwAnnouncement = { ...input, id: makeId('ann'), updatedAt: new Date().toISOString() };
       mutateData((prev) => ({ ...prev, announcements: [entry, ...prev.announcements] }));
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const updateAnnouncement = useCallback(
     (id: string, patch: Partial<Omit<RwAnnouncement, 'id'>>) => {
       const now = new Date().toISOString();
@@ -422,13 +574,21 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         ...prev,
         announcements: prev.announcements.map((a) => (a.id === id ? { ...a, ...patch, updatedAt: now } : a)),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateAnnouncement(id, patch).then((err) => reportDbError('update pengumuman', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteAnnouncement = useCallback(
-    (id: string) =>
-      mutateData((prev) => ({ ...prev, announcements: prev.announcements.filter((a) => a.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, announcements: prev.announcements.filter((a) => a.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteAnnouncement(id).then((err) => reportDbError('hapus pengumuman', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
   const toggleAnnouncementStatus = useCallback(
     (id: string, status: PublishStatus) => updateAnnouncement(id, { status }),
@@ -436,20 +596,37 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   );
   const toggleAnnouncementPin = useCallback(
     (id: string) => {
+      const target = data.announcements.find((a) => a.id === id);
+      if (!target) return;
+      const nextPin = !target.pinned;
       const now = new Date().toISOString();
       mutateData((prev) => ({
         ...prev,
         announcements: prev.announcements.map((a) =>
-          a.id === id ? { ...a, pinned: !a.pinned, updatedAt: now } : a,
+          a.id === id ? { ...a, pinned: nextPin, updatedAt: now } : a,
         ),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateAnnouncement(id, { pinned: nextPin }).then((err) => reportDbError('pin pengumuman', err));
+      }
     },
-    [mutateData],
+    [data.announcements, isLiveSupabaseAdmin, mutateData, reportDbError],
   );
 
   // Residents
   const addResident = useCallback(
     (input: Omit<ResidentRecord, 'id' | 'updatedAt'>, inviteCode?: string) => {
+      if (supabaseTablesReady && input.status === 'pending' && !isLiveSupabaseAdmin) {
+        // Public registration via invite link -> anon INSERT allowed by RLS (no SELECT)
+        void rwDb.insertResident(input, false).then(({ error }) => reportDbError('daftar warga', error));
+      } else if (isLiveSupabaseAdmin) {
+        void rwDb.insertResident(input, true).then(({ row, error }) => {
+          if (error) return reportDbError('tambah warga', error);
+          if (row) mutateData((prev) => ({ ...prev, residents: [row, ...prev.residents] }));
+        });
+        return;
+      }
+
       const entry: ResidentRecord = { ...input, id: makeId('res'), updatedAt: new Date().toISOString() };
       mutateData((prev) => ({
         ...prev,
@@ -463,8 +640,9 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
           : prev.inviteLinks,
       }));
     },
-    [mutateData],
+    [supabaseTablesReady, isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const updateResident = useCallback(
     (id: string, patch: Partial<Omit<ResidentRecord, 'id'>>) => {
       const now = new Date().toISOString();
@@ -472,12 +650,21 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         ...prev,
         residents: prev.residents.map((r) => (r.id === id ? { ...r, ...patch, updatedAt: now } : r)),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateResident(id, patch).then((err) => reportDbError('update warga', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteResident = useCallback(
-    (id: string) => mutateData((prev) => ({ ...prev, residents: prev.residents.filter((r) => r.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, residents: prev.residents.filter((r) => r.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteResident(id).then((err) => reportDbError('hapus warga', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
   const setResidentStatus = useCallback(
     (id: string, status: ResidentVerificationStatus) => updateResident(id, { status }),
@@ -487,72 +674,103 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   // Invite Links
   const addInviteLink = useCallback(
     (input: Omit<InviteLink, 'id' | 'usedCount' | 'createdAt'>) => {
-      const entry: InviteLink = {
-        ...input,
-        id: makeId('inv'),
-        usedCount: 0,
-        createdAt: new Date().toISOString(),
-      };
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertInvite(input).then(({ row, error }) => {
+          if (error) return reportDbError('buat link undangan', error);
+          if (row) mutateData((prev) => ({ ...prev, inviteLinks: [row, ...prev.inviteLinks] }));
+        });
+        return;
+      }
+      const entry: InviteLink = { ...input, id: makeId('inv'), usedCount: 0, createdAt: new Date().toISOString() };
       mutateData((prev) => ({ ...prev, inviteLinks: [entry, ...prev.inviteLinks] }));
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const toggleInviteLink = useCallback(
     (id: string, active: boolean) => {
       mutateData((prev) => ({
         ...prev,
         inviteLinks: prev.inviteLinks.map((inv) => (inv.id === id ? { ...inv, active } : inv)),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateInvite(id, active).then((err) => reportDbError('update undangan', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteInviteLink = useCallback(
-    (id: string) =>
-      mutateData((prev) => ({ ...prev, inviteLinks: prev.inviteLinks.filter((inv) => inv.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, inviteLinks: prev.inviteLinks.filter((inv) => inv.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteInvite(id).then((err) => reportDbError('hapus undangan', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
 
   // Dues & Arrears
   const addDuesBill = useCallback(
     (input: Omit<DuesBill, 'id' | 'updatedAt'>) => {
+      if (isLiveSupabaseAdmin) {
+        void rwDb.insertDues(input).then(({ row, error }) => {
+          if (error) return reportDbError('tambah iuran', error);
+          if (row) mutateData((prev) => ({ ...prev, duesBills: [row, ...prev.duesBills] }));
+        });
+        return;
+      }
       const entry: DuesBill = { ...input, id: makeId('due'), updatedAt: new Date().toISOString() };
       mutateData((prev) => ({ ...prev, duesBills: [entry, ...prev.duesBills] }));
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const generateDuesForRt = useCallback(
     (rtId: string, title: string, period: string, amount: number, dueDate: string): number => {
       let createdCount = 0;
       const now = new Date().toISOString();
-      mutateData((prev) => {
-        const verifiedResidents = prev.residents.filter((r) => r.rtId === rtId && r.status === 'verified');
-        const newBills: DuesBill[] = [];
-        for (const r of verifiedResidents) {
-          const exists = prev.duesBills.some(
-            (b) => b.rtId === rtId && b.residentId === r.id && b.period === period && b.title === title,
-          );
-          if (!exists) {
-            newBills.push({
-              id: makeId('due'),
-              rtId,
-              residentId: r.id,
-              familyName: `Keluarga ${r.headOfFamily}`,
-              period,
-              title,
-              amount,
-              dueDate,
-              status: 'belum_bayar',
-              updatedAt: now,
-            });
-          }
+      const verifiedResidents = data.residents.filter((r) => r.rtId === rtId && r.status === 'verified');
+      const toCreate = verifiedResidents
+        .filter(
+          (r) =>
+            !data.duesBills.some(
+              (b) => b.rtId === rtId && b.residentId === r.id && b.period === period && b.title === title,
+            ),
+        )
+        .map((r) => ({
+          rtId,
+          residentId: r.id,
+          familyName: `Keluarga ${r.headOfFamily}`,
+          period,
+          title,
+          amount,
+          dueDate,
+          status: 'belum_bayar' as DuesStatus,
+        }));
+
+      createdCount = toCreate.length;
+      if (isLiveSupabaseAdmin) {
+        for (const item of toCreate) {
+          void rwDb.insertDues(item).then(({ row, error }) => {
+            if (error) return reportDbError('generate iuran', error);
+            if (row) mutateData((prev) => ({ ...prev, duesBills: [row, ...prev.duesBills] }));
+          });
         }
-        createdCount = newBills.length;
-        return { ...prev, duesBills: [...newBills, ...prev.duesBills] };
-      });
+        return createdCount;
+      }
+
+      const newBills: DuesBill[] = toCreate.map((item) => ({
+        ...item,
+        id: makeId('due'),
+        updatedAt: now,
+      }));
+      mutateData((prev) => ({ ...prev, duesBills: [...newBills, ...prev.duesBills] }));
       return createdCount;
     },
-    [mutateData],
+    [data.residents, data.duesBills, isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const updateDuesBill = useCallback(
     (id: string, patch: Partial<Omit<DuesBill, 'id'>>) => {
       const now = new Date().toISOString();
@@ -560,20 +778,29 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         ...prev,
         duesBills: prev.duesBills.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: now } : d)),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateDues(id, patch).then((err) => reportDbError('update iuran', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteDuesBill = useCallback(
-    (id: string) => mutateData((prev) => ({ ...prev, duesBills: prev.duesBills.filter((d) => d.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, duesBills: prev.duesBills.filter((d) => d.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteDues(id).then((err) => reportDbError('hapus iuran', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const markDuesStatus = useCallback(
     (id: string, status: DuesStatus, method?: DuesBill['paymentMethod'], note?: string) => {
-      const now = new Date().toISOString();
       updateDuesBill(id, {
         status,
         paymentMethod: method,
-        paidAt: status === 'lunas' ? now.slice(0, 10) : undefined,
+        paidAt: status === 'lunas' ? new Date().toISOString().slice(0, 10) : undefined,
         referenceNote: note,
       });
     },
@@ -599,10 +826,22 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         updatedAt: now,
       };
       mutateData((prev) => ({ ...prev, letters: [entry, ...prev.letters] }));
+      if (supabaseTablesReady) {
+        void rwDb.insertLetter(entry, isLiveSupabaseAdmin).then(({ row, error }) => {
+          if (error) return reportDbError('ajukan surat', error);
+          if (row) {
+            mutateData((prev) => ({
+              ...prev,
+              letters: prev.letters.map((l) => (l.id === entry.id ? row : l)),
+            }));
+          }
+        });
+      }
       return entry;
     },
-    [mutateData],
+    [supabaseTablesReady, isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const approveLetterByRt = useCallback(
     (id: string, approverName: string) => {
       const now = new Date().toISOString();
@@ -610,50 +849,69 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
         ...prev,
         letters: prev.letters.map((l) =>
           l.id === id
+            ? { ...l, status: 'menunggu_rw', rtApprovedBy: approverName, rtApprovedAt: now, rejectionReason: undefined, updatedAt: now }
+            : l,
+        ),
+      }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb
+          .updateLetter(id, {
+            status: 'menunggu_rw',
+            rt_approved_by: approverName,
+            rt_approved_at: now,
+            rejection_reason: null,
+          })
+          .then((err) => reportDbError('setujui surat RT', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
+  );
+
+  const approveLetterByRw = useCallback(
+    (id: string, approverName: string) => {
+      const now = new Date().toISOString();
+      const year = now.slice(0, 4);
+      const monthRoman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][new Date().getMonth()];
+      const target = data.letters.find((l) => l.id === id);
+      if (!target) return;
+
+      const completedCount = data.letters.filter((l) => l.status === 'selesai').length + 1;
+      const rtCode = target.rtId.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const seq = String(completedCount).padStart(3, '0');
+      const assignedNumber = target.letterNumber || `${seq}/SP/${rtCode}-RW10/${monthRoman}/${year}`;
+
+      mutateData((prev) => ({
+        ...prev,
+        letters: prev.letters.map((l) =>
+          l.id === id
             ? {
                 ...l,
-                status: 'menunggu_rw',
-                rtApprovedBy: approverName,
-                rtApprovedAt: now,
+                status: 'selesai',
+                letterNumber: assignedNumber,
+                rwApprovedBy: approverName,
+                rwApprovedAt: now,
                 rejectionReason: undefined,
                 updatedAt: now,
               }
             : l,
         ),
       }));
+
+      if (isLiveSupabaseAdmin) {
+        void rwDb
+          .updateLetter(id, {
+            status: 'selesai',
+            letter_number: assignedNumber,
+            rw_approved_by: approverName,
+            rw_approved_at: now,
+            rejection_reason: null,
+          })
+          .then((err) => reportDbError('sahkan surat RW', err));
+      }
     },
-    [mutateData],
+    [data.letters, isLiveSupabaseAdmin, mutateData, reportDbError],
   );
-  const approveLetterByRw = useCallback(
-    (id: string, approverName: string) => {
-      const now = new Date().toISOString();
-      const year = now.slice(0, 4);
-      const monthRoman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][
-        new Date().getMonth()
-      ];
-      mutateData((prev) => {
-        const completedCount = prev.letters.filter((l) => l.status === 'selesai').length + 1;
-        return {
-          ...prev,
-          letters: prev.letters.map((l) => {
-            if (l.id !== id) return l;
-            const rtCode = l.rtId.toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const seq = String(completedCount).padStart(3, '0');
-            return {
-              ...l,
-              status: 'selesai',
-              letterNumber: l.letterNumber || `${seq}/SP/${rtCode}-RW10/${monthRoman}/${year}`,
-              rwApprovedBy: approverName,
-              rwApprovedAt: now,
-              rejectionReason: undefined,
-              updatedAt: now,
-            };
-          }),
-        };
-      });
-    },
-    [mutateData],
-  );
+
   const rejectLetter = useCallback(
     (id: string, reason: string) => {
       const now = new Date().toISOString();
@@ -663,47 +921,71 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
           l.id === id ? { ...l, status: 'ditolak', rejectionReason: reason, updatedAt: now } : l,
         ),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb
+          .updateLetter(id, { status: 'ditolak', rejection_reason: reason })
+          .then((err) => reportDbError('tolak surat', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteLetter = useCallback(
-    (id: string) => mutateData((prev) => ({ ...prev, letters: prev.letters.filter((l) => l.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, letters: prev.letters.filter((l) => l.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteLetter(id).then((err) => reportDbError('hapus surat', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
 
   // SOS Alerts
   const triggerSos = useCallback(
     (input: Omit<SosAlert, 'id' | 'status' | 'createdAt' | 'updatedAt'>): SosAlert => {
       const now = new Date().toISOString();
-      const entry: SosAlert = {
-        ...input,
-        id: makeId('sos'),
-        status: 'aktif',
-        createdAt: now,
-        updatedAt: now,
-      };
+      const entry: SosAlert = { ...input, id: makeId('sos'), status: 'aktif', createdAt: now, updatedAt: now };
       mutateData((prev) => ({ ...prev, sosAlerts: [entry, ...prev.sosAlerts] }));
+      if (supabaseTablesReady) {
+        void rwDb.insertSos(entry, isLiveSupabaseAdmin).then(({ row, error }) => {
+          if (error) return reportDbError('kirim SOS', error);
+          if (row) {
+            mutateData((prev) => ({
+              ...prev,
+              sosAlerts: prev.sosAlerts.map((s) => (s.id === entry.id ? row : s)),
+            }));
+          }
+        });
+      }
       return entry;
     },
-    [mutateData],
+    [supabaseTablesReady, isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const updateSosStatus = useCallback(
     (id: string, status: SosStatus, handledBy?: string) => {
       const now = new Date().toISOString();
       mutateData((prev) => ({
         ...prev,
         sosAlerts: prev.sosAlerts.map((s) =>
-          s.id === id
-            ? { ...s, status, handledBy: handledBy || s.handledBy, handledAt: now, updatedAt: now }
-            : s,
+          s.id === id ? { ...s, status, handledBy: handledBy || s.handledBy, handledAt: now, updatedAt: now } : s,
         ),
       }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.updateSos(id, status, handledBy).then((err) => reportDbError('update SOS', err));
+      }
     },
-    [mutateData],
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
+
   const deleteSos = useCallback(
-    (id: string) => mutateData((prev) => ({ ...prev, sosAlerts: prev.sosAlerts.filter((s) => s.id !== id) })),
-    [mutateData],
+    (id: string) => {
+      mutateData((prev) => ({ ...prev, sosAlerts: prev.sosAlerts.filter((s) => s.id !== id) }));
+      if (isLiveSupabaseAdmin) {
+        void rwDb.deleteSos(id).then((err) => reportDbError('hapus SOS', err));
+      }
+    },
+    [isLiveSupabaseAdmin, mutateData, reportDbError],
   );
 
   // Export / Import / Reset
@@ -715,10 +997,7 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
       if (!parsed || !Array.isArray(parsed.rtUnits)) {
         return { ok: false, message: 'Format JSON tidak sesuai skema Portal RW 10.' };
       }
-      setData({
-        ...normalizeData(parsed),
-        lastUpdatedAt: new Date().toISOString(),
-      });
+      setData({ ...normalizeData(parsed), lastUpdatedAt: new Date().toISOString() });
       return { ok: true, message: 'Data portal berhasil diimpor.' };
     } catch {
       return { ok: false, message: 'Gagal membaca file JSON. Pastikan format valid.' };
@@ -726,26 +1005,23 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
   }, []);
 
   const resetToSeed = useCallback(() => {
-    setData({
-      ...RW_SEED_DATA,
-      lastUpdatedAt: new Date().toISOString(),
-    });
+    setData({ ...RW_SEED_DATA, lastUpdatedAt: new Date().toISOString() });
   }, []);
-
-  const dataSource: DataSourceMode =
-    session?.authProvider === 'supabase' && supabaseTablesReady ? 'supabase' : 'local';
 
   const value = useMemo(
     () => ({
       data,
       session,
       supabaseTablesReady,
+      isSyncing,
       dataSource,
       loginAsRw,
       loginAsRt,
       loginWithSupabase,
       logout,
       canManageScope,
+      refreshFromSupabase: () => refreshFromSupabase(),
+      seedSupabaseFromInitial,
       updateRwProfile,
       addRtUnit,
       updateRtUnit,
@@ -796,12 +1072,15 @@ export const RwPortalProvider: React.FC<{ children: ReactNode }> = ({ children }
       data,
       session,
       supabaseTablesReady,
+      isSyncing,
       dataSource,
       loginAsRw,
       loginAsRt,
       loginWithSupabase,
       logout,
       canManageScope,
+      refreshFromSupabase,
+      seedSupabaseFromInitial,
       updateRwProfile,
       addRtUnit,
       updateRtUnit,

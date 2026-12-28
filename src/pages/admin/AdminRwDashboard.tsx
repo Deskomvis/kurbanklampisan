@@ -19,6 +19,8 @@ import {
   ShieldAlert,
   UserCheck,
   Receipt,
+  RefreshCw,
+  CloudUpload,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -50,8 +52,11 @@ const AdminRwDashboard = () => {
     data,
     session,
     dataSource,
+    isSyncing,
     loginAsRt,
     logout,
+    refreshFromSupabase,
+    seedSupabaseFromInitial,
     exportJson,
     importJson,
     resetToSeed,
@@ -155,6 +160,27 @@ const AdminRwDashboard = () => {
     toast({ title: 'Data dikembalikan ke bawaan awal' });
   };
 
+  const handleSeedSupabase = async () => {
+    if (
+      !window.confirm(
+        'Kirim data contoh awal Klampisan (pengurus, kas, aktivitas, pengumuman, warga, iuran, surat, SOS) ke database Supabase live?',
+      )
+    ) {
+      return;
+    }
+    const res = await seedSupabaseFromInitial();
+    toast({
+      title: res.ok ? 'Seed Supabase berhasil' : 'Seed Supabase gagal',
+      description: res.message,
+      variant: res.ok ? 'default' : 'destructive',
+    });
+  };
+
+  const handleRefresh = async () => {
+    await refreshFromSupabase();
+    toast({ title: 'Data disinkronkan dari Supabase' });
+  };
+
   return (
     <AdminShell
       roleLabel="Admin Pengurus RW 10"
@@ -166,6 +192,20 @@ const AdminRwDashboard = () => {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       onLogout={handleLogout}
+      headerActions={
+        dataSource === 'supabase' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={isSyncing}
+            className="rounded-xl gap-1.5 text-xs"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Sinkron</span>
+          </Button>
+        ) : undefined
+      }
     >
       {activeTab === 'ringkasan' && (
         <div className="space-y-6">
@@ -364,10 +404,47 @@ const AdminRwDashboard = () => {
       {activeTab === 'cadangan' && (
         <div className="max-w-3xl space-y-6">
           <div>
-            <h2 className="text-xl font-extrabold text-stone-900">Cadangan &amp; Pemulihan Data</h2>
+            <h2 className="text-xl font-extrabold text-stone-900">Cadangan &amp; Sinkronisasi Data</h2>
             <p className="text-sm text-stone-600 mt-0.5">
-              Ekspor seluruh data RW &amp; RT ke file JSON untuk arsip atau pindahkan ke perangkat pengurus lain.
+              Ekspor seluruh data RW &amp; RT ke file JSON, atau sinkronkan data awal ke database Supabase live.
             </p>
+          </div>
+
+          <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-emerald-900 font-extrabold text-base">
+                <CloudUpload className="w-5 h-5" />
+                <span>Sinkronisasi Database Supabase</span>
+              </div>
+              <p className="text-sm text-emerald-950/80">
+                {dataSource === 'supabase'
+                  ? 'Anda sedang terhubung ke Supabase live. Gunakan tombol ini hanya sekali untuk mengisi data contoh awal jika tabel masih kosong.'
+                  : 'Login melalui tab "Login Supabase Auth" di halaman /admin sebagai Admin RW untuk mengaktifkan sinkronisasi & seed data ke Supabase live.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              {dataSource === 'supabase' && (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={handleRefresh}
+                    disabled={isSyncing}
+                    className="rounded-xl gap-2 border-emerald-800 text-emerald-900 hover:bg-emerald-100"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                    Muat Ulang
+                  </Button>
+                  <Button
+                    onClick={handleSeedSupabase}
+                    disabled={isSyncing}
+                    className="bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl gap-2"
+                  >
+                    <CloudUpload className="w-4 h-4" />
+                    Isi Data Awal
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">

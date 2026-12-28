@@ -15,6 +15,7 @@ import {
   FileText,
   Receipt,
   ShieldAlert,
+  RefreshCw,
 } from 'lucide-react';
 import { useRwPortal } from '@/contexts/RwPortalContext';
 import { computeFinanceSummary, formatRupiah, formatTanggalPendek } from '@/lib/rwFormat';
@@ -33,7 +34,7 @@ import { Badge } from '@/components/ui/badge';
 
 const AdminRtDashboard = () => {
   const { rtId } = useParams<{ rtId: string }>();
-  const { data, session, dataSource, logout } = useRwPortal();
+  const { data, session, dataSource, isSyncing, refreshFromSupabase, logout } = useRwPortal();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('ringkasan');
 
@@ -166,6 +167,20 @@ const AdminRtDashboard = () => {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       onLogout={handleLogout}
+      headerActions={
+        dataSource === 'supabase' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void refreshFromSupabase()}
+            disabled={isSyncing}
+            className="rounded-xl gap-1.5 text-xs"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Sinkron</span>
+          </Button>
+        ) : undefined
+      }
     >
       {activeTab === 'ringkasan' && (
         <div className="space-y-6">
