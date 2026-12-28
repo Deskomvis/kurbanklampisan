@@ -56,16 +56,16 @@ export const DuesManagerPanel: React.FC<DuesManagerPanelProps> = ({ mode, fixedR
   const [form, setForm] = useState({
     rtId: mode === 'rt' && fixedRtId ? fixedRtId : data.rtUnits[0]?.id || 'rt-01',
     familyName: '',
-    title: 'Iuran Kas Bulanan',
-    period: 'Desember 2026',
-    amount: '25000',
+    title: 'Iuran Tarikan Sampah',
+    period: 'Januari 2027',
+    amount: '20000',
     dueDate: todayIso(),
   });
   const [genForm, setGenForm] = useState({
     rtId: mode === 'rt' && fixedRtId ? fixedRtId : data.rtUnits[0]?.id || 'rt-01',
-    title: 'Iuran Kas Bulanan',
+    title: 'Iuran Tarikan Sampah',
     period: 'Januari 2027',
-    amount: '25000',
+    amount: '20000',
     dueDate: '2027-01-25',
   });
 

@@ -97,7 +97,14 @@ function normalizeData(parsed: Partial<RwPortalData>): RwPortalData {
       ? parsed.announcements
       : RW_SEED_DATA.announcements,
     residents: Array.isArray(parsed.residents) ? parsed.residents : RW_SEED_DATA.residents,
-    duesBills: Array.isArray(parsed.duesBills) ? parsed.duesBills : RW_SEED_DATA.duesBills,
+    // Buang contoh iuran lama yang tersimpan di cache browser
+    duesBills:
+      Array.isArray(parsed.duesBills) && !parsed.duesBills.some((d) => /^due-[1-5]$/.test(d.id))
+        ? parsed.duesBills
+        : [
+            ...RW_SEED_DATA.duesBills,
+            ...(parsed.duesBills ?? []).filter((d) => !/^due-[1-5]$/.test(d.id)),
+          ],
     letters: Array.isArray(parsed.letters) ? parsed.letters : RW_SEED_DATA.letters,
     sosAlerts: Array.isArray(parsed.sosAlerts) ? parsed.sosAlerts : RW_SEED_DATA.sosAlerts,
     inviteLinks: Array.isArray(parsed.inviteLinks) ? parsed.inviteLinks : RW_SEED_DATA.inviteLinks,
