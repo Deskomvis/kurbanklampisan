@@ -15,6 +15,7 @@ import { RealisasiProvider } from "./contexts/RealisasiContext";
 import { PasalProvider } from "./contexts/PasalContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { BackupProvider } from "./contexts/BackupContext";
+import { RwPortalProvider } from "./contexts/RwPortalContext";
 import { CollaborativeWrapper } from "./components/collaborative/CollaborativeWrapper";
 import AutoSaveWatcher from "./components/AutoSaveWatcher";
 import Layout from "./components/Layout";
@@ -25,6 +26,11 @@ import KabarWarga from "./pages/desa/KabarWarga";
 import UsahaWarga from "./pages/desa/UsahaWarga";
 import RencanaWarga from "./pages/desa/RencanaWarga";
 import Pengumuman from "./pages/desa/Pengumuman";
+import Transparansi from "./pages/desa/Transparansi";
+import LayananWarga from "./pages/desa/LayananWarga";
+import AdminEntry from "./pages/admin/AdminEntry";
+import AdminRwDashboard from "./pages/admin/AdminRwDashboard";
+import AdminRtDashboard from "./pages/admin/AdminRtDashboard";
 import Dashboard from "./pages/Dashboard";
 import Panitia from "./pages/Panitia";
 import KelompokKurban from "./pages/KelompokKurban";
@@ -68,6 +74,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
+      <RwPortalProvider>
       <PasalProvider>
       <BackupProvider>
         <YearProvider>
@@ -76,10 +83,17 @@ const App = () => (
             <Sonner />
             <BrowserRouter>
               <Routes>
+                {/* Dashboard Admin RW 10 & RT — full-screen dashboard chrome */}
+                <Route path="/admin" element={<AdminEntry />} />
+                <Route path="/admin/rw" element={<AdminRwDashboard />} />
+                <Route path="/admin/rt/:rtId" element={<AdminRtDashboard />} />
+
                 {/* Portal Desa Klampisan — semua halaman di bawah VillageLayout */}
                 <Route element={<VillageLayout />}>
                   {/* Halaman desa */}
                   <Route path="/" element={<Home />} />
+                  <Route path="/layanan" element={<LayananWarga />} />
+                  <Route path="/transparansi" element={<Transparansi />} />
                   <Route path="/agustusan" element={<Agustusan />} />
                   <Route path="/kabar-warga" element={<KabarWarga />} />
                   <Route path="/usaha-warga" element={<UsahaWarga />} />
@@ -111,6 +125,7 @@ const App = () => (
         </YearProvider>
       </BackupProvider>
       </PasalProvider>
+      </RwPortalProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>

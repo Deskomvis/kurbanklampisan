@@ -1,120 +1,78 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Newspaper,
   Calendar,
   User,
-  MessageSquare,
   Search,
   Filter,
   ArrowRight,
   TrendingUp,
-  ThumbsUp,
-  Share2,
   Heart,
-  Flag,
-  Beef,
+  MapPin,
 } from 'lucide-react';
+import { useRwPortal } from '@/contexts/RwPortalContext';
+import { ActivityCategory } from '@/types/rwPortal';
+import { formatTanggalIndo, getScopeLabel, todayIso } from '@/lib/rwFormat';
+import { useToast } from '@/hooks/use-toast';
 
-interface Article {
-  id: number;
-  title: string;
-  category: 'Kegiatan' | 'Sosial' | 'Pembangunan' | 'Agenda';
-  categoryColor: string;
-  date: string;
-  author: string;
-  image: string;
-  summary: string;
-  content?: string;
-  likes: number;
-  comments: number;
-  link?: string;
-}
-
-const initialArticles: Article[] = [
-  {
-    id: 1,
-    title: 'Persiapan Lomba Agustusan Dimulai oleh Karang Taruna',
-    category: 'Kegiatan',
-    categoryColor: 'bg-red-100 text-red-700 border-red-200',
-    date: '12 Juli 2026',
-    author: 'Karang Taruna Bhakti',
-    image: 'https://picsum.photos/seed/sport1/600/380',
-    summary: 'Panitia mulai merancang jadwal dan lomba untuk peringatan HUT RI ke-81 di lingkungan RW 10 Klampisan. Warga diharapkan berpartisipasi aktif.',
-    likes: 24,
-    comments: 8,
-    link: '/agustusan',
-  },
-  {
-    id: 2,
-    title: 'Rapat Koordinasi Panitia Kurban 2026 Berjalan Lancar',
-    category: 'Agenda',
-    categoryColor: 'bg-green-100 text-green-700 border-green-200',
-    date: '28 Mei 2026',
-    author: 'Takmir Istiqomah',
-    image: 'https://picsum.photos/seed/meeting2/600/380',
-    summary: 'Seluruh koordinator RT hadir membahas teknis penyembelihan dan pembagian daging kurban agar teratur, higienis, dan transparan.',
-    likes: 18,
-    comments: 3,
-    link: '/kurban',
-  },
-  {
-    id: 3,
-    title: 'Kerja Bakti Akbar Bersih Lingkungan Dusun Menjelang Kemarau',
-    category: 'Sosial',
-    categoryColor: 'bg-blue-100 text-blue-700 border-blue-200',
-    date: '5 Mei 2026',
-    author: 'Pengurus RW 10',
-    image: 'https://picsum.photos/seed/gotong3/600/380',
-    summary: 'Ratusan warga bergotong-royong membersihkan saluran air, memangkas dahan pohon yang rimbun, dan menata taman demi kenyamanan bersama.',
-    likes: 32,
-    comments: 5,
-  },
-  {
-    id: 4,
-    title: 'Pembangunan Lampu Penerangan Jalan Gang Baru RT 02 Selesai',
-    category: 'Pembangunan',
-    categoryColor: 'bg-amber-100 text-amber-700 border-amber-200',
-    date: '20 April 2026',
-    author: 'Ketua RT 02',
-    image: 'https://picsum.photos/seed/lamp/600/380',
-    summary: 'Dengan dana swadaya dan gotong royong, kini 5 titik strategis gang RT 02 telah dilengkapi lampu LED hemat energi untuk meningkatkan keamanan malam.',
-    likes: 41,
-    comments: 12,
-  },
-  {
-    id: 5,
-    title: 'Pemeriksaan Kesehatan Posyandu Balita & Lansia Rutin Bulanan',
-    category: 'Sosial',
-    categoryColor: 'bg-rose-100 text-rose-700 border-rose-200',
-    date: '15 Maret 2026',
-    author: 'Kader PKK Klampisan',
-    image: 'https://picsum.photos/seed/health/600/380',
-    summary: 'Posyandu kembali melayani tumbuh kembang anak, penimbangan, imunisasi dasar, serta tensi dan konsultasi kesehatan gratis bagi warga lanjut usia.',
-    likes: 29,
-    comments: 6,
-  },
-];
+const CATEGORY_COLORS: Record<ActivityCategory, string> = {
+  Kegiatan: 'bg-red-100 text-red-700 border-red-200',
+  Agenda: 'bg-green-100 text-green-700 border-green-200',
+  Sosial: 'bg-blue-100 text-blue-700 border-blue-200',
+  Pembangunan: 'bg-amber-100 text-amber-700 border-amber-200',
+};
 
 const KabarWarga = () => {
+  const { data, addActivity, likeActivity } = useRwPortal();
+  const { toast } = useToast();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Semua');
-  const [articles, setArticles] = useState<Article[]>(initialArticles);
+  const [scopeFilter, setScopeFilter] = useState('all');
 
-  const handleLike = (id: number) => {
-    setArticles(
-      articles.map((art) =>
-        art.id === id ? { ...art, likes: art.likes + 1 } : art
-      )
-    );
-  };
-
-  const filteredArticles = articles.filter((art) => {
-    const matchesSearch = art.title.toLowerCase().includes(search.toLowerCase()) ||
-      art.summary.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = categoryFilter === 'Semua' || art.category === categoryFilter;
-    return matchesSearch && matchesCategory;
+  const [submitForm, setSubmitForm] = useState({
+    title: '',
+    summary: '',
+    scope: 'rw',
+    author: '',
   });
+
+  const filteredArticles = useMemo(() => {
+    return data.activities
+      .filter((art) => art.status === 'published')
+      .filter((art) => (scopeFilter === 'all' ? true : art.scope === scopeFilter))
+      .filter((art) => {
+        const matchesSearch =
+          art.title.toLowerCase().includes(search.toLowerCase()) ||
+          art.summary.toLowerCase().includes(search.toLowerCase());
+        const matchesCategory = categoryFilter === 'Semua' || art.category === categoryFilter;
+        return matchesSearch && matchesCategory;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [data.activities, scopeFilter, search, categoryFilter]);
+
+  const handleSubmitStory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!submitForm.title.trim() || !submitForm.summary.trim()) return;
+    addActivity({
+      scope: submitForm.scope,
+      title: submitForm.title.trim(),
+      category: 'Kegiatan',
+      date: todayIso(),
+      location:
+        submitForm.scope === 'rw'
+          ? 'Lingkungan RW 10'
+          : `Lingkungan ${getScopeLabel(submitForm.scope, data.rtUnits)}`,
+      author: submitForm.author.trim() || 'Warga Klampisan',
+      summary: submitForm.summary.trim(),
+      status: 'draft',
+    });
+    setSubmitForm({ title: '', summary: '', scope: 'rw', author: '' });
+    toast({
+      title: 'Kabar terkirim sebagai draft',
+      description: 'Pengurus RW/RT dapat meninjau & menerbitkannya dari Dashboard Admin.',
+    });
+  };
 
   return (
     <div>
@@ -178,14 +136,38 @@ const KabarWarga = () => {
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-bold text-stone-600 flex items-center gap-1.5 mr-1">
-                  <Filter className="w-3.5 h-3.5" aria-hidden="true" /> Filter:
+                  <Filter className="w-3.5 h-3.5" aria-hidden="true" /> Unit:
+                </span>
+                {[
+                  { id: 'all', label: 'Semua' },
+                  { id: 'rw', label: 'RW 10' },
+                  ...data.rtUnits.map((rt) => ({ id: rt.id, label: rt.code })),
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setScopeFilter(opt.id)}
+                    aria-pressed={scopeFilter === opt.id}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all min-h-[38px] ${
+                      scopeFilter === opt.id
+                        ? 'bg-stone-800 text-white border-stone-800'
+                        : 'bg-white hover:bg-stone-50 border-stone-200 text-stone-700'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold text-stone-600 flex items-center gap-1.5 mr-1">
+                  Kategori:
                 </span>
                 {['Semua', 'Kegiatan', 'Sosial', 'Pembangunan', 'Agenda'].map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setCategoryFilter(cat)}
                     aria-pressed={categoryFilter === cat}
-                    className={`px-3.5 py-2 rounded-lg text-sm font-semibold border transition-all min-h-[44px] ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all min-h-[38px] ${
                       categoryFilter === cat
                         ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
                         : 'bg-white hover:bg-stone-50 border-stone-200 text-stone-700'
@@ -203,25 +185,32 @@ const KabarWarga = () => {
                 {filteredArticles.map((art) => (
                   <article
                     key={art.id}
-                    className="bg-white rounded-2xl border border-stone-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden grid md:grid-cols-12"
+                    className={`bg-white rounded-2xl border border-stone-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden ${
+                      art.imageUrl ? 'grid md:grid-cols-12' : ''
+                    }`}
                   >
-                    <div className="md:col-span-5 relative h-48 md:h-full min-h-[180px]">
-                      <img
-                        src={art.image}
-                        alt={art.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="md:col-span-7 p-6 flex flex-col justify-between">
+                    {art.imageUrl && (
+                      <div className="md:col-span-5 relative h-48 md:h-full min-h-[180px]">
+                        <img
+                          src={art.imageUrl}
+                          alt={art.title}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
+                    <div className={`${art.imageUrl ? 'md:col-span-7' : ''} p-6 flex flex-col justify-between`}>
                       <div>
-                        <div className="flex items-center gap-3 mb-2.5">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase ${art.categoryColor}`}>
+                        <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200 uppercase">
+                            {getScopeLabel(art.scope, data.rtUnits)}
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase ${CATEGORY_COLORS[art.category]}`}>
                             {art.category}
                           </span>
                           <span className="text-xs text-stone-500 flex items-center gap-1">
                             <Calendar className="w-3 h-3" />
-                            {art.date}
+                            {formatTanggalIndo(art.date)}
                           </span>
                         </div>
                         <h2 className="font-extrabold text-stone-900 text-lg md:text-xl leading-snug mb-2 hover:text-emerald-800 transition-colors">
@@ -234,6 +223,12 @@ const KabarWarga = () => {
                         <p className="text-base text-stone-600 leading-relaxed line-clamp-3">
                           {art.summary}
                         </p>
+                        {art.location && (
+                          <p className="text-xs text-stone-500 flex items-center gap-1 mt-2">
+                            <MapPin className="w-3 h-3" />
+                            {art.location}
+                          </p>
+                        )}
                       </div>
 
                       <div className="mt-4 pt-4 border-t border-stone-100 flex items-center justify-between">
@@ -246,27 +241,20 @@ const KabarWarga = () => {
 
                         <div className="flex items-center gap-3">
                           <button
-                            onClick={() => handleLike(art.id)}
+                            onClick={() => likeActivity(art.id)}
                             aria-label={`Suka artikel: ${art.title}`}
                             className="flex items-center gap-1.5 text-sm text-stone-600 hover:text-emerald-700 transition-colors font-semibold py-2 px-3 rounded-lg hover:bg-stone-50 min-h-[44px]"
                           >
                             <Heart className="w-4 h-4 fill-current text-rose-500" aria-hidden="true" />
                             <span>{art.likes}</span>
                           </button>
-                          {art.link ? (
+                          {art.link && (
                             <Link
                               to={art.link}
                               className="inline-flex items-center gap-1 text-sm font-bold text-emerald-800 hover:gap-2 transition-all min-h-[44px] py-2 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
                             >
                               Selengkapnya <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                             </Link>
-                          ) : (
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-1 text-sm font-bold text-emerald-800 hover:text-emerald-950 transition-colors min-h-[44px] py-2 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
-                            >
-                              Baca <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
                           )}
                         </div>
                       </div>
@@ -330,13 +318,40 @@ const KabarWarga = () => {
               <p className="text-base text-stone-600 leading-relaxed mb-4">
                 Punya dokumentasi kegiatan atau kabar lingkungan yang ingin ditampilkan di portal ini? Kirimkan kepada kami.
               </p>
-              <form onSubmit={(e) => { e.preventDefault(); alert('Kabar Anda telah dikirim dan menunggu verifikasi pengurus RT/RW.'); }} className="space-y-3">
+              <form onSubmit={handleSubmitStory} className="space-y-3">
+                <div>
+                  <label htmlFor="news-scope" className="block text-sm font-bold text-stone-600 uppercase mb-1">Unit RT / RW</label>
+                  <select
+                    id="news-scope"
+                    value={submitForm.scope}
+                    onChange={(e) => setSubmitForm((f) => ({ ...f, scope: e.target.value }))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-stone-50 text-stone-800"
+                  >
+                    <option value="rw">RW 10</option>
+                    {data.rtUnits.map((rt) => (
+                      <option key={rt.id} value={rt.id}>{rt.code}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="news-author" className="block text-sm font-bold text-stone-600 uppercase mb-1">Nama Pengirim</label>
+                  <input
+                    type="text"
+                    id="news-author"
+                    value={submitForm.author}
+                    onChange={(e) => setSubmitForm((f) => ({ ...f, author: e.target.value }))}
+                    placeholder="Contoh: Warga RT 01"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-stone-50 text-stone-800"
+                  />
+                </div>
                 <div>
                   <label htmlFor="news-title" className="block text-sm font-bold text-stone-600 uppercase mb-1">Judul Kabar</label>
                   <input
                     type="text"
                     id="news-title"
                     required
+                    value={submitForm.title}
+                    onChange={(e) => setSubmitForm((f) => ({ ...f, title: e.target.value }))}
                     placeholder="Contoh: Kerja bakti RT 01..."
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-stone-50 text-stone-800"
                   />
@@ -347,6 +362,8 @@ const KabarWarga = () => {
                     id="news-desc"
                     required
                     rows={3}
+                    value={submitForm.summary}
+                    onChange={(e) => setSubmitForm((f) => ({ ...f, summary: e.target.value }))}
                     placeholder="Jelaskan isi kegiatan dan tanggal pelaksanaannya..."
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-stone-50 text-stone-800"
                   />

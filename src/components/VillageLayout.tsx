@@ -2,7 +2,7 @@ import { useState, useEffect, useId } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import {
   Menu, X, Flag, Beef, MapPin, Mail,
-  Newspaper, Store, TrendingUp, Megaphone,
+  Newspaper, Store, TrendingUp, Megaphone, ShieldCheck, Wallet, FileText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import klampisanLogo from '@/assets/Logo-klampisan-warna.png';
@@ -11,9 +11,11 @@ import chatWidgetImg from '@/assets/chat-widget.webp';
 
 const navigationItems = [
   { path: '/', label: 'Home', icon: null },
+  { path: '/layanan', label: 'Layanan', icon: FileText },
+  { path: '/transparansi', label: 'Transparansi', icon: Wallet },
   { path: '/kabar-warga', label: 'Kabar Warga', icon: Newspaper },
   { path: '/usaha-warga', label: 'Usaha Warga', icon: Store },
-  { path: '/rencana-warga', label: 'Rencana Warga', icon: TrendingUp },
+  { path: '/rencana-warga', label: 'Rencana', icon: TrendingUp },
   { path: '/pengumuman', label: 'Pengumuman', icon: Megaphone },
   { path: '/agustusan', label: 'Agustusan', icon: Flag },
   { path: '/kurban', label: 'Kurban', icon: Beef },
@@ -249,7 +251,7 @@ const VillageLayout = () => {
             </Link>
 
             {/* Desktop nav */}
-            <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-0.5 xl:gap-1">
+            <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-0.5 xl:gap-1">
               {navigationItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.path === '/'
@@ -267,6 +269,18 @@ const VillageLayout = () => {
                   </Link>
                 );
               })}
+              <Link
+                to="/admin"
+                className={cn(
+                  'ml-1.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] shrink-0',
+                  scrolled
+                    ? 'bg-white text-emerald-950 hover:bg-emerald-50'
+                    : 'bg-emerald-800 text-white hover:bg-emerald-900 shadow-xs',
+                )}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                Admin
+              </Link>
             </nav>
 
             {/* Mobile toggle */}
@@ -275,7 +289,7 @@ const VillageLayout = () => {
               aria-controls={mobileMenuId}
               aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               className={cn(
-                'md:hidden p-2.5 rounded-lg transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center',
+                'lg:hidden p-2.5 rounded-lg transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-400',
                 scrolled ? 'hover:bg-white/15' : 'hover:bg-gray-100',
               )}
@@ -296,7 +310,7 @@ const VillageLayout = () => {
         aria-modal="true"
         aria-label="Menu navigasi"
         className={cn(
-          'fixed inset-0 z-[60] bg-white transition-all duration-300 md:hidden overflow-y-auto',
+          'fixed inset-0 z-[60] bg-white transition-all duration-300 lg:hidden overflow-y-auto',
           mobileOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none',
         )}
       >
@@ -345,6 +359,15 @@ const VillageLayout = () => {
                   </li>
                 );
               })}
+              <li className="pt-3 mt-2 border-t border-stone-100">
+                <Link
+                  to="/admin"
+                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-base font-bold bg-emerald-800 text-white hover:bg-emerald-900 transition-colors min-h-[48px]"
+                >
+                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                  Dashboard Admin RW / RT
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>
@@ -382,6 +405,15 @@ const VillageLayout = () => {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  to="/admin"
+                  className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors underline-offset-2 hover:underline block py-1.5 min-h-[44px] flex items-center gap-1"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  Admin RW / RT
+                </Link>
+              </li>
             </ul>
           </nav>
 

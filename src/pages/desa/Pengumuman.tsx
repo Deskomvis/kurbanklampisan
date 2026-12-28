@@ -1,25 +1,18 @@
+import { useMemo, useState } from 'react';
 import {
   Megaphone,
-  AlertTriangle,
   FileText,
   Download,
   Phone,
-  Clock,
   Calendar,
   ExternalLink,
   Info,
   ShieldAlert,
+  Pin,
 } from 'lucide-react';
-
-interface CircularLetter {
-  id: number;
-  number: string;
-  title: string;
-  date: string;
-  priority: 'Sangat Penting' | 'Penting' | 'Himbauan';
-  priorityColor: string;
-  excerpt: string;
-}
+import { useRwPortal } from '@/contexts/RwPortalContext';
+import { formatTanggalIndo, getScopeLabel } from '@/lib/rwFormat';
+import { AnnouncementPriority } from '@/types/rwPortal';
 
 interface TemplateFile {
   id: number;
@@ -28,35 +21,11 @@ interface TemplateFile {
   size: string;
 }
 
-const circularLetters: CircularLetter[] = [
-  {
-    id: 1,
-    number: '04/SE/RW10/VI/2026',
-    title: 'Himbauan Pengamanan Lingkungan & Siskamling RW 10',
-    date: '25 Juni 2026',
-    priority: 'Sangat Penting',
-    priorityColor: 'bg-red-50 text-red-700 border-red-200',
-    excerpt: 'Sehubungan dengan maraknya laporan kehilangan di kelurahan tetangga, seluruh kepala keluarga diwajibkan berpartisipasi dalam jadwal ronda malam yang telah disepakati.',
-  },
-  {
-    id: 2,
-    number: '03/SE/RW10/V/2026',
-    title: 'Iuran Pembangunan Fasilitas Sosial & Pembayaran Makam',
-    date: '10 Mei 2026',
-    priority: 'Penting',
-    priorityColor: 'bg-amber-50 text-amber-700 border-amber-200',
-    excerpt: 'Penarikan iuran tahunan makam warga dan kas kematian RW akan ditarik serentak melalui dawis RT 01 dan RT 02 masing-masing sebesar Rp 50.000 per KK.',
-  },
-  {
-    id: 3,
-    number: '02/SE/RW10/IV/2026',
-    title: 'Himbauan Pengolahan Sampah Lingkungan Teratur',
-    date: '15 April 2026',
-    priority: 'Himbauan',
-    priorityColor: 'bg-blue-50 text-blue-700 border-blue-200',
-    excerpt: 'Warga dilarang keras membakar sampah plastik di halaman rumah yang mengganggu pernapasan tetangga. Gunakan bak pembuangan sampah berbayar yang diambil mingguan.',
-  },
-];
+const PRIORITY_COLORS: Record<AnnouncementPriority, string> = {
+  'Sangat Penting': 'bg-red-50 text-red-700 border-red-200',
+  Penting: 'bg-amber-50 text-amber-700 border-amber-200',
+  Himbauan: 'bg-blue-50 text-blue-700 border-blue-200',
+};
 
 const templateFiles: TemplateFile[] = [
   {
@@ -96,6 +65,24 @@ const emergencyContacts = [
 ];
 
 const Pengumuman = () => {
+  const { data } = useRwPortal();
+  const [targetFilter, setTargetFilter] = useState<string>('all');
+
+  const publishedAnnouncements = useMemo(() => {
+    return data.announcements
+      .filter((a) => a.status === 'published')
+      .filter((a) => {
+        if (targetFilter === 'all') return true;
+        return a.scope === targetFilter || a.targetScope === targetFilter || a.targetScope === 'all';
+      })
+      .sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return b.date.localeCompare(a.date);
+      });
+  }, [data.announcements, targetFilter]);
+
+  const pinnedAlert = publishedAnnouncements.find((a) => a.pinned);
+
   const handleDownload = (title: string) => {
     alert(`File "${title}" berhasil diunduh ke perangkat Anda.`);
   };
@@ -141,56 +128,87 @@ const Pengumuman = () => {
       <section className="max-w-7xl mx-auto px-4 md:px-8 py-10 md:py-16">
         
         {/* Urgent Announcement Alert */}
-        <div className="bg-red-50 border border-red-200 rounded-3xl p-5 md:p-6 shadow-sm mb-10 flex flex-col sm:flex-row items-start gap-4">
-          <span className="p-3 bg-red-100 text-red-700 rounded-2xl shrink-0 mt-0.5" aria-hidden="true">
-            <ShieldAlert className="w-6 h-6" />
-          </span>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold bg-red-600 text-white px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow-sm">
-                PENTING
-              </span>
-              <span className="text-xs text-stone-500 font-semibold">Berlaku mulai: Juni 2026</span>
+        {pinnedAlert && (
+          <div className="bg-red-50 border border-red-200 rounded-3xl p-5 md:p-6 shadow-sm mb-10 flex flex-col sm:flex-row items-start gap-4">
+            <span className="p-3 bg-red-100 text-red-700 rounded-2xl shrink-0 mt-0.5" aria-hidden="true">
+              <ShieldAlert className="w-6 h-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 text-xs font-bold bg-red-600 text-white px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow-sm">
+                  <Pin className="w-3 h-3" /> {pinnedAlert.priority}
+                </span>
+                <span className="text-xs text-stone-600 font-semibold">
+                  {formatTanggalIndo(pinnedAlert.date)} &middot; Dari {getScopeLabel(pinnedAlert.scope, data.rtUnits)}
+                </span>
+              </div>
+              <h3 className="font-extrabold text-stone-900 text-lg mt-2 leading-snug">
+                {pinnedAlert.title}
+              </h3>
+              <p className="text-base text-stone-700 leading-relaxed mt-2">
+                {pinnedAlert.excerpt}
+              </p>
             </div>
-            <h3 className="font-extrabold text-stone-900 text-lg mt-2 leading-snug">
-              Waspada Keamanan Lingkungan & Jadwal Ronda Malam Baru
-            </h3>
-            <p className="text-base text-stone-700 leading-relaxed mt-2">
-              Diharapkan seluruh warga RW 10 Klampisan menaruh perhatian ekstra pada keamanan rumah masing-masing, mengunci pintu gerbang/pagar saat malam hari, dan aktif dalam giliran ronda pos ronda masing-masing RT sesuai jadwal terbaru. Lapor cepat ke pengurus atau babinkamtibmas apabila menjumpai orang asing mencurigakan.
-            </p>
           </div>
-        </div>
+        )}
 
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           
           {/* Left Column: Circular Letters Board */}
           <div className="lg:col-span-8 space-y-6">
-            <div className="mb-2">
-              <h2 className="text-2xl font-extrabold text-stone-900">
-                Surat Edaran Terbaru
-              </h2>
-              <p className="text-base text-stone-600 mt-1">
-                Kumpulan rilis surat edaran dan himbauan pengurus RW 10 Klampisan.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-2">
+              <div>
+                <h2 className="text-2xl font-extrabold text-stone-900">
+                  Surat Edaran Terbaru
+                </h2>
+                <p className="text-base text-stone-600 mt-1">
+                  Pengumuman resmi yang diterbitkan oleh pengurus RW 10 dan masing-masing RT.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'all', label: 'Semua' },
+                  { id: 'rw', label: 'RW 10' },
+                  ...data.rtUnits.map((rt) => ({ id: rt.id, label: rt.code })),
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTargetFilter(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all min-h-[36px] ${
+                      targetFilter === opt.id
+                        ? 'bg-emerald-800 text-white border-emerald-800'
+                        : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-4">
-              {circularLetters.map((letter) => (
+              {publishedAnnouncements.map((letter) => (
                 <article
                   key={letter.id}
                   className="bg-white rounded-2xl border border-stone-100 shadow-sm p-6 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
-                      <span className="text-xs font-bold text-emerald-800 bg-stone-50 border border-stone-150 px-2.5 py-0.5 rounded-md font-mono">
-                        No: {letter.number}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-emerald-800 bg-stone-50 border border-stone-200 px-2.5 py-0.5 rounded-md font-mono">
+                          No: {letter.number}
+                        </span>
+                        <span className="text-[11px] font-bold bg-stone-100 text-stone-700 px-2 py-0.5 rounded-md">
+                          {getScopeLabel(letter.scope, data.rtUnits)} &rarr; {getScopeLabel(letter.targetScope, data.rtUnits)}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-2.5 text-xs text-stone-500">
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          {letter.date}
+                          {formatTanggalIndo(letter.date)}
                         </span>
-                        <span className={`font-bold px-2.5 py-0.5 rounded-full border ${letter.priorityColor}`}>
+                        <span className={`font-bold px-2.5 py-0.5 rounded-full border ${PRIORITY_COLORS[letter.priority]}`}>
                           {letter.priority}
                         </span>
                       </div>
@@ -208,7 +226,7 @@ const Pengumuman = () => {
                   <div className="mt-4 pt-4 border-t border-stone-50 flex items-center justify-between">
                     <span className="text-xs text-stone-500 flex items-center gap-1">
                       <Info className="w-3.5 h-3.5 text-stone-400" />
-                      Ditandatangani oleh Ketua RW 10 & RT
+                      Diterbitkan oleh Pengurus {getScopeLabel(letter.scope, data.rtUnits)}
                     </span>
                     <button
                       onClick={() => alert(`Mengunduh file PDF lengkap untuk surat ${letter.number}...`)}
