@@ -16,6 +16,7 @@ export interface DawisBusiness {
   category: string;
   description: string;
   whatsapp: string;
+  image?: string;
 }
 
 export interface DawisMember {

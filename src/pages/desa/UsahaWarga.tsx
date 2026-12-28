@@ -125,6 +125,7 @@ const UsahaWarga = () => {
         rt: data.rtUnits.find((rt) => rt.id === g.rtId)?.code ?? g.rtId,
         owner: m.name,
         whatsapp: b.whatsapp,
+        image: b.image,
         description: b.description,
         icon: '🏪',
       })),

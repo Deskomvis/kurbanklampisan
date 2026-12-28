@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { makeId } from '@/lib/rwFormat';
+import { uploadUsahaPhoto } from '@/lib/usahaPhoto';
 import {
   BUSINESS_CATEGORIES,
   DawisBusiness,
@@ -26,7 +27,12 @@ import {
 const MIN_MEMBERS = 10;
 const MAX_MEMBERS = 25;
 
-type BusinessForm = DawisBusiness & { groupId: string; memberId: string };
+type BusinessForm = DawisBusiness & {
+  groupId: string;
+  memberId: string;
+  file?: File;
+  preview?: string;
+};
 
 export const DawisManagerPanel: React.FC<{ rtId: string }> = ({ rtId }) => {
   const { data = [], isLoading, error } = useDawis();
@@ -37,6 +43,7 @@ export const DawisManagerPanel: React.FC<{ rtId: string }> = ({ rtId }) => {
   const [groupForm, setGroupForm] = useState<DawisInput | null>(null);
   const [memberNames, setMemberNames] = useState<Record<string, string>>({});
   const [business, setBusiness] = useState<BusinessForm | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const persist = async (group: DawisInput) => {
     try {
@@ -70,9 +77,22 @@ export const DawisManagerPanel: React.FC<{ rtId: string }> = ({ rtId }) => {
     e.preventDefault();
     const group = groups.find((g) => g.id === business?.groupId);
     if (!business?.name.trim() || !group) return;
-    const { groupId, memberId, ...item } = business;
+    const { groupId, memberId, file, preview, ...item } = business;
+    let image = item.image;
+    if (file) {
+      setUploading(true);
+      try {
+        image = await uploadUsahaPhoto(rtId, file);
+      } catch (err) {
+        toast({ title: 'Gagal mengunggah foto', description: (err as Error).message, variant: 'destructive' });
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
     const entry = {
       ...item,
+      image,
       id: item.id || makeId('biz'),
       name: item.name.trim(),
       whatsapp: item.whatsapp.replace(/\D/g, '').replace(/^0/, '62'),
@@ -268,7 +288,7 @@ export const DawisManagerPanel: React.FC<{ rtId: string }> = ({ rtId }) => {
       </Dialog>
 
       <Dialog open={!!business} onOpenChange={(o) => !o && setBusiness(null)}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="max-w-md rounded-2xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{business?.id ? 'Edit Usaha' : 'Tambah Usaha'}</DialogTitle>
             <DialogDescription className="sr-only">Data usaha anggota keluarga</DialogDescription>
@@ -292,11 +312,27 @@ export const DawisManagerPanel: React.FC<{ rtId: string }> = ({ rtId }) => {
                 <Textarea id="bz-desc" rows={2} value={business.description} onChange={(e) => setBusiness({ ...business, description: e.target.value })} className="mt-1 rounded-xl" />
               </div>
               <div>
+                <Label htmlFor="bz-photo">Foto Usaha (opsional)</Label>
+                {(business.preview || business.image) && (
+                  <img src={business.preview || business.image} alt="Pratinjau foto usaha" className="mt-1 w-full h-40 object-cover rounded-xl border border-stone-200" />
+                )}
+                <Input
+                  id="bz-photo"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setBusiness({ ...business, file, preview: URL.createObjectURL(file) });
+                  }}
+                  className="mt-1 rounded-xl"
+                />
+              </div>
+              <div>
                 <Label htmlFor="bz-wa">No. WhatsApp (opsional, tampil publik)</Label>
                 <Input id="bz-wa" type="tel" value={business.whatsapp} onChange={(e) => setBusiness({ ...business, whatsapp: e.target.value })} className="mt-1 rounded-xl" />
               </div>
-              <Button type="submit" disabled={save.isPending} className="w-full bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl">
-                Simpan
+              <Button type="submit" disabled={uploading || save.isPending} className="w-full bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl">
+                {uploading ? 'Mengunggah foto...' : 'Simpan'}
               </Button>
             </form>
           )}
