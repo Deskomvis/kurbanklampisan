@@ -59,7 +59,7 @@ interface LooseBuilder {
   then: QueryRes<AnyRow[]>['then'];
 }
 
-const sb = supabase as unknown as {
+export const sb = supabase as unknown as {
   from: (table: string) => LooseBuilder;
 };
 

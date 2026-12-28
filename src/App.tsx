@@ -24,6 +24,7 @@ import Home from "./pages/desa/Home";
 import Agustusan from "./pages/desa/Agustusan";
 import KabarWarga from "./pages/desa/KabarWarga";
 import UsahaWarga from "./pages/desa/UsahaWarga";
+import DasaWisma from "./pages/desa/DasaWisma";
 import RencanaWarga from "./pages/desa/RencanaWarga";
 import Pengumuman from "./pages/desa/Pengumuman";
 import Transparansi from "./pages/desa/Transparansi";
@@ -97,6 +98,7 @@ const App = () => (
                   <Route path="/agustusan" element={<Agustusan />} />
                   <Route path="/kabar-warga" element={<KabarWarga />} />
                   <Route path="/usaha-warga" element={<UsahaWarga />} />
+                <Route path="/dasa-wisma" element={<DasaWisma />} />
                   <Route path="/rencana-warga" element={<RencanaWarga />} />
                   <Route path="/pengumuman" element={<Pengumuman />} />
 

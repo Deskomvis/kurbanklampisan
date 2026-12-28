@@ -11,16 +11,19 @@ import {
   Tag,
   Star,
 } from 'lucide-react';
+import { useRwPortal } from '@/contexts/RwPortalContext';
+import { BUSINESS_CATEGORIES, useDawis } from '@/lib/dawis';
 
 interface Business {
-  id: number;
+  id: number | string;
   name: string;
-  category: 'Kuliner' | 'Toko Kelontong' | 'Bengkel' | 'Jasa & Servis' | 'Perdagangan';
-  rt: 'RT 01' | 'RT 02';
+  category: string;
+  rt: string;
+  owner?: string;
   whatsapp: string;
-  hours: string;
-  rating: number;
-  image: string;
+  hours?: string;
+  rating?: number;
+  image?: string;
   description: string;
   featuredProduct?: string;
   icon: string;
@@ -111,7 +114,26 @@ const UsahaWarga = () => {
   const [categoryFilter, setCategoryFilter] = useState('Semua');
   const [rtFilter, setRtFilter] = useState('Semua');
 
-  const filteredBusinesses = initialBusinesses.filter((b) => {
+  const { data } = useRwPortal();
+  const { data: groups = [] } = useDawis();
+  const dawisBusinesses: Business[] = groups.flatMap((g) =>
+    g.members.flatMap((m) =>
+      m.businesses.map((b) => ({
+        id: b.id,
+        name: b.name,
+        category: b.category,
+        rt: data.rtUnits.find((rt) => rt.id === g.rtId)?.code ?? g.rtId,
+        owner: m.name,
+        whatsapp: b.whatsapp,
+        description: b.description,
+        icon: '🏪',
+      })),
+    ),
+  );
+  // Data contoh hanya tampil selama belum ada usaha dari Dawis
+  const businesses = dawisBusinesses.length > 0 ? dawisBusinesses : initialBusinesses;
+
+  const filteredBusinesses = businesses.filter((b) => {
     const matchesSearch = b.name.toLowerCase().includes(search.toLowerCase()) ||
       b.description.toLowerCase().includes(search.toLowerCase()) ||
       (b.featuredProduct && b.featuredProduct.toLowerCase().includes(search.toLowerCase()));
@@ -181,7 +203,7 @@ const UsahaWarga = () => {
               <span className="text-sm font-bold text-stone-600 flex items-center gap-1 mr-1">
                 <Tag className="w-3.5 h-3.5" aria-hidden="true" /> Kategori:
               </span>
-              {['Semua', 'Kuliner', 'Toko Kelontong', 'Bengkel', 'Jasa & Servis'].map((cat) => (
+              {['Semua', ...BUSINESS_CATEGORIES].map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setCategoryFilter(cat)}
@@ -228,13 +250,15 @@ const UsahaWarga = () => {
                 key={b.id}
                 className="bg-white rounded-2xl border border-stone-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col h-full"
               >
-                <div className="relative h-48 overflow-hidden bg-stone-100">
+                <div className={`relative overflow-hidden bg-stone-100 ${b.image ? 'h-48' : 'h-20'}`}>
+                  {b.image && (
                   <img
                     src={b.image}
                     alt={b.name}
                     className="w-full h-full object-cover"
                     loading="lazy"
                   />
+                  )}
                   <span className="absolute top-4 left-4 text-xl bg-white/90 backdrop-blur-sm w-9 h-9 rounded-xl flex items-center justify-center shadow-sm">
                     {b.icon}
                   </span>
@@ -249,15 +273,19 @@ const UsahaWarga = () => {
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-stone-200 text-stone-600 bg-stone-50 uppercase">
                         {b.category}
                       </span>
+                      {b.rating && (
                       <div className="flex items-center gap-1 text-amber-500 font-bold text-xs">
                         <Star className="w-3.5 h-3.5 fill-current" />
                         {b.rating}
                       </div>
+                      )}
                     </div>
 
                     <h2 className="font-extrabold text-stone-900 text-lg leading-snug mb-2 hover:text-emerald-800 transition-colors">
                       {b.name}
                     </h2>
+
+                    {b.owner && <p className="text-sm font-semibold text-emerald-800 mb-2">{b.owner}</p>}
 
                     <p className="text-base text-stone-600 leading-relaxed mb-4">
                       {b.description}
@@ -272,10 +300,12 @@ const UsahaWarga = () => {
                   </div>
 
                   <div className="pt-4 border-t border-stone-100 space-y-3">
+                    {b.hours && (
                     <div className="flex items-center gap-2 text-sm text-stone-600">
                       <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" aria-hidden="true" />
                       <span>{b.hours}</span>
                     </div>
+                    )}
 
                     {b.whatsapp && (
                     <a

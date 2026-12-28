@@ -2,7 +2,7 @@ import { useState, useEffect, useId } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import {
   Menu, X, Flag, Beef, MapPin, Mail,
-  Newspaper, Store, TrendingUp, Megaphone, ShieldCheck, Wallet, FileText, ChevronDown,
+  Newspaper, Store, TrendingUp, Megaphone, ShieldCheck, Wallet, FileText, ChevronDown, Users,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -24,6 +24,7 @@ const primaryNavItems = [
 ];
 
 const moreNavItems = [
+  { path: '/dasa-wisma', label: 'Dasa Wisma', desc: 'Kelompok Dawis per RT', icon: Users },
   { path: '/usaha-warga', label: 'Usaha Warga', desc: 'Direktori UMKM & jasa', icon: Store },
   { path: '/rencana-warga', label: 'Rencana Warga', desc: 'Agenda & pembangunan', icon: TrendingUp },
   { path: '/agustusan', label: 'Agustusan', desc: 'HUT Kemerdekaan RI', icon: Flag },
