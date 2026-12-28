@@ -20,6 +20,7 @@ import {
   Package,
   MessageSquareText,
   UsersRound,
+  Landmark,
 } from 'lucide-react';
 import { useRwPortal } from '@/contexts/RwPortalContext';
 import { computeFinanceSummary, formatRupiah, formatTanggalPendek } from '@/lib/rwFormat';
@@ -34,6 +35,7 @@ import { DuesManagerPanel } from '@/components/admin/DuesManagerPanel';
 import { LettersManagerPanel } from '@/components/admin/LettersManagerPanel';
 import { DocumentsManagerPanel } from '@/components/admin/DocumentsManagerPanel';
 import { PatrolManagerPanel } from '@/components/admin/PatrolManagerPanel';
+import { FacilitiesManagerPanel } from '@/components/admin/FacilitiesManagerPanel';
 import { DawisManagerPanel } from '@/components/admin/DawisManagerPanel';
 import { InventoryManagerPanel } from '@/components/admin/InventoryManagerPanel';
 import { ReportsManagerPanel } from '@/components/admin/ReportsManagerPanel';
@@ -162,6 +164,7 @@ const AdminRtDashboard = () => {
       badge: rtAnnouncements.filter((a) => a.status === 'draft').length,
     },
     { id: 'dawis', label: 'Anggota Dawis', icon: UsersRound },
+    { id: 'fasilitas', label: 'Fasilitas', icon: Landmark },
     { id: 'arsip', label: 'Arsip Dokumen', icon: FolderOpen },
     { id: 'ronda', label: 'Jadwal Ronda', icon: Shield },
     {
@@ -399,6 +402,7 @@ const AdminRtDashboard = () => {
       {activeTab === 'aktivitas' && <ActivitiesManagerPanel mode="rt" fixedScope={rtUnit.id} />}
       {activeTab === 'pengumuman' && <AnnouncementsManagerPanel mode="rt" fixedScope={rtUnit.id} />}
       {activeTab === 'dawis' && <DawisManagerPanel key={rtUnit.id} rtId={rtUnit.id} />}
+      {activeTab === 'fasilitas' && <FacilitiesManagerPanel key={rtUnit.id} rtId={rtUnit.id} />}
       {activeTab === 'arsip' && <DocumentsManagerPanel mode="rt" fixedScope={rtUnit.id} />}
       {activeTab === 'ronda' && <PatrolManagerPanel mode="rt" fixedRtId={rtUnit.id} />}
       {activeTab === 'inventaris' && <InventoryManagerPanel mode="rt" fixedScope={rtUnit.id} />}

@@ -42,6 +42,8 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { useRwPortal } from '@/contexts/RwPortalContext';
+import { FACILITY_CATEGORIES, useFacilities } from '@/lib/facilities';
+import { useDawis } from '@/lib/dawis';
 import { computeFinanceSummary, formatRupiah, formatTanggalPendek, getScopeLabel } from '@/lib/rwFormat';
 import { ActivityCategory, AnnouncementPriority } from '@/types/rwPortal';
 
@@ -56,53 +58,13 @@ const identitas = [
   { label: 'Kode Pos', value: '57652' },
 ];
 
-const fasilitasData = [
-  {
-    kategori: 'Kesehatan',
-    ikon: Hospital,
-    bg: 'bg-rose-50 text-rose-700',
-    items: [
-      { nama: 'RS Fitri Candra', rt: 'RT 01' },
-      { nama: 'RS Astrini', rt: 'RT 01' },
-    ],
-  },
-  {
-    kategori: 'Pendidikan',
-    ikon: GraduationCap,
-    bg: 'bg-blue-50 text-blue-700',
-    items: [
-      { nama: 'Junior Modern School / PAUD', rt: 'RT 02' },
-      { nama: 'TK/KB Anis', rt: 'RT 01' },
-      { nama: 'SMK PGRI 2 Wonogiri', rt: 'RT 01' },
-    ],
-  },
-  {
-    kategori: 'Transportasi',
-    ikon: Car,
-    bg: 'bg-amber-50 text-amber-700',
-    items: [
-      { nama: 'Garasi & Pool Bus AGRAMAS', rt: 'RT 02' },
-      { nama: 'Ex Terminal Induk Wonogiri', rt: 'RT 01' },
-    ],
-  },
-  {
-    kategori: 'Rumah Ibadah',
-    ikon: Landmark,
-    bg: 'bg-green-50 text-green-700',
-    items: [
-      { nama: 'Masjid Istiqomah', rt: 'RT 01' },
-      { nama: 'Masjid Ringin Agung', rt: 'RT 02' },
-    ],
-  },
-];
-
-const umkm = [
-  { nama: 'Kebab Araya', kategori: 'Kuliner', emoji: '🌯' },
-  { nama: 'Pecel Gerobag & Mbak Mijem', kategori: 'Kuliner', emoji: '🥗' },
-  { nama: 'Sate Ayam Madura', kategori: 'Kuliner', emoji: '🍢' },
-  { nama: 'Bengkel Las Edi & Toko Kelontong', kategori: 'Jasa & Niaga', emoji: '🔧' },
-  { nama: 'Roketmedia (Web, Aplikasi & Desain)', kategori: 'Digital', emoji: '💻' },
-];
+const FACILITY_STYLE: Record<string, { ikon: typeof Hospital; bg: string }> = {
+  Kesehatan: { ikon: Hospital, bg: 'bg-rose-50 text-rose-700' },
+  Pendidikan: { ikon: GraduationCap, bg: 'bg-blue-50 text-blue-700' },
+  Transportasi: { ikon: Car, bg: 'bg-amber-50 text-amber-700' },
+  'Rumah Ibadah': { ikon: Landmark, bg: 'bg-green-50 text-green-700' },
+  Lainnya: { ikon: Building2, bg: 'bg-stone-100 text-stone-700' },
+};
 
 const kegiatanSosial = [
   'Kerja bakti kebersihan lingkungan',
@@ -183,6 +145,18 @@ const GeoPattern = ({ id }: { id: string }) => (
 const Home = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { data } = useRwPortal();
+  const { data: facilities = [] } = useFacilities();
+  const { data: dawis = [] } = useDawis();
+
+  const rtCode = (id: string) => data.rtUnits.find((rt) => rt.id === id)?.code ?? id;
+  const fasilitasData = FACILITY_CATEGORIES.map((kategori) => ({
+    kategori,
+    ...FACILITY_STYLE[kategori],
+    items: facilities.filter((f) => f.category === kategori),
+  })).filter((f) => f.items.length > 0);
+  const umkm = dawis
+    .flatMap((g) => g.members.flatMap((m) => m.businesses))
+    .slice(0, 5);
 
   const totalHouseholds = useMemo(
     () => data.rtUnits.reduce((sum, rt) => sum + rt.householdsCount, 0),
@@ -677,42 +651,44 @@ const Home = () => {
       </section>
 
       {/* ── 6. Fasilitas Umum ────────────────────────────────── */}
-      <section
-        aria-labelledby="fasilitas-heading"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16"
-      >
-        <div className="mb-8">
-          <p className="text-emerald-700 font-bold text-xs uppercase tracking-wider mb-1.5">Infrastruktur Wilayah</p>
-          <h2 id="fasilitas-heading" className="text-2xl md:text-3xl font-extrabold text-stone-900">
-            Fasilitas Umum Dusun Klampisan
-          </h2>
-        </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {fasilitasData.map((f) => {
-            const Icon = f.ikon;
-            return (
-              <article key={f.kategori} className="bg-white rounded-2xl border border-stone-200/80 shadow-xs p-5">
-                <div className="flex items-center gap-2.5 mb-4">
-                  <span className={`p-2.5 rounded-xl ${f.bg} shrink-0`} aria-hidden="true">
-                    <Icon className="w-4 h-4" />
-                  </span>
-                  <h3 className="font-extrabold text-stone-900 text-base">{f.kategori}</h3>
-                </div>
-                <ul className="space-y-2.5">
-                  {f.items.map((item) => (
-                    <li key={item.nama} className="flex items-start justify-between gap-2">
-                      <span className="text-sm text-stone-700 leading-snug">{item.nama}</span>
-                      <span className="shrink-0 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                        {item.rt}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+      {fasilitasData.length > 0 && (
+        <section
+          aria-labelledby="fasilitas-heading"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16"
+        >
+          <div className="mb-8">
+            <p className="text-emerald-700 font-bold text-xs uppercase tracking-wider mb-1.5">Infrastruktur Wilayah</p>
+            <h2 id="fasilitas-heading" className="text-2xl md:text-3xl font-extrabold text-stone-900">
+              Fasilitas Umum Dusun Klampisan
+            </h2>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {fasilitasData.map((f) => {
+              const Icon = f.ikon;
+              return (
+                <article key={f.kategori} className="bg-white rounded-2xl border border-stone-200/80 shadow-xs p-5">
+                  <div className="flex items-center gap-2.5 mb-4">
+                    <span className={`p-2.5 rounded-xl ${f.bg} shrink-0`} aria-hidden="true">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <h3 className="font-extrabold text-stone-900 text-base">{f.kategori}</h3>
+                  </div>
+                  <ul className="space-y-2.5">
+                    {f.items.map((item) => (
+                      <li key={item.id} className="flex items-start justify-between gap-2">
+                        <span className="text-sm text-stone-700 leading-snug">{item.name}</span>
+                        <span className="shrink-0 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                          {rtCode(item.rtId)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* ── 7. UMKM & Kehidupan Sosial ───────────────────────── */}
       <section
@@ -735,17 +711,27 @@ const Home = () => {
               <p className="text-sm text-stone-600 leading-relaxed mb-5">
                 Beragam usaha kuliner, perdagangan, bengkel, dan jasa digital warga di sepanjang jalur utama dan permukiman RW 10.
               </p>
-              <ul className="space-y-2.5">
-                {umkm.map((u) => (
-                  <li key={u.nama} className="flex items-center justify-between gap-3 bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-lg shrink-0" role="img" aria-label={u.kategori}>{u.emoji}</span>
-                      <span className="font-semibold text-stone-900 text-sm leading-snug">{u.nama}</span>
-                    </div>
-                    <span className="text-xs font-semibold text-stone-500 shrink-0">{u.kategori}</span>
-                  </li>
-                ))}
-              </ul>
+              {umkm.length === 0 ? (
+                <p className="text-sm text-stone-500 bg-stone-50 border border-stone-100 rounded-xl px-4 py-6 text-center">
+                  Belum ada usaha warga yang terdaftar.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {umkm.map((u) => (
+                    <li key={u.id} className="flex items-center justify-between gap-3 bg-stone-50 border border-stone-100 rounded-xl px-4 py-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {u.image ? (
+                          <img src={u.image} alt="" className="w-9 h-9 rounded-lg object-cover shrink-0" loading="lazy" />
+                        ) : (
+                          <Store className="w-5 h-5 text-emerald-700 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="font-semibold text-stone-900 text-sm leading-snug">{u.name}</span>
+                      </div>
+                      <span className="text-xs font-semibold text-stone-500 shrink-0">{u.category}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 
